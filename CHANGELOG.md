@@ -1,5 +1,11 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.3 – 01.12.2026
+
+### Geändert
+- Wortleiste kompakter (Handy-Test 01.12.2026: nahm zu viel Platz ein): kleinere Wortknöpfe (16 px, min. 36 px hoch), kleinere Knöpfe „Neu starten“/„Prüfen“ (40 px), kleinerer Zähler und Ergebnis, weniger Abstände.
+- Bei vielen Wörtern (z. B. Übung) scrollt nur der Wortbereich (höchstens ca. ein Viertel der Bildschirmhöhe); Zähler, „Neu starten“ und „Prüfen“ bleiben immer sichtbar.
+
 ## Version 2.2 – 01.12.2026
 
 ### Neu
