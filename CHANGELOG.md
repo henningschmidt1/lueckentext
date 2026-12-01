@@ -1,5 +1,10 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.4 – 01.12.2026
+
+### Geändert
+- Zeilenabstand im Lückentext verkleinert (2,0 → 1,65), Absatzabstand 12 px; Lücken etwas flacher (Höhe 1,45 em), damit Zeilen mit Lücke nicht deutlich höher werden.
+
 ## Version 2.3 – 01.12.2026
 
 ### Geändert
