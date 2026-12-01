@@ -1,5 +1,23 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.0 – 28.11.2026
+
+### Neu
+- Text wird aus PocketBase geladen (`https://db.cloudteaching.de`, Sammlung `texte`); Aufruf über `?text=bwl-01&n=2&rolle=A`, Übung über `n=1`.
+- Meldungen bei unvollständigem Link, unbekanntem Text, fehlerhaftem Text und fehlender Verbindung (Wartezeit 10 Sekunden).
+- Code in Bausteine gegliedert (Einstellungen, Adresse, Laden, Importtext, Rollen/Verteilung, Oberfläche) – vorbereitet für 3 und 4 Rollen.
+- Farben für Rolle C (orange) und D (lila) vorbereitet.
+
+### Geändert
+- Importtext steht nicht mehr im Quelltext.
+- Füllwörter reihum verteilt: bei 2 Rollen 4 je Rolle (vorher 2).
+- Lückenzahl wird gegen das Feld `luecken` des Datensatzes geprüft (statt fest 8); Lösungswort mindestens 6 Buchstaben.
+- Ergebnis nennt den Teil des Lösungsworts als „Teil 1 von 2“ statt Anfang/Ende.
+- Alte Links `?rolle=A` ohne `text` funktionieren nicht mehr.
+
+### Offen
+- Gruppen mit 3 und 4 Rollen, Lückenzähler, Prüfversuche, Lösung anzeigen, Speichern auf dem Gerät (folgende Schritte).
+
 ## Version 1.2 – 27.11.2026
 
 ### Geändert
