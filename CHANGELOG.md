@@ -1,5 +1,14 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.1 – 01.12.2026
+
+### Geändert
+- Text wird per Einzelabruf über die Datensatz-ID geladen (`/api/collections/texte/records/<ID>`), nicht mehr über `kennung` und eine Listenabfrage. Link: `?text=<15-stellige ID>&n=2&rolle=A`. Voraussetzung für die gesperrte List-Regel von `texte`.
+- Es werden nur die Felder `titel`, `luecken`, `importtext` abgerufen.
+
+### Neu
+- Getrennte Meldungen für unbekannte Text-ID (404), zu viele Anfragen (429), Serverfehler und fehlende Verbindung; unerwartete Fehler werden angezeigt statt still verschluckt.
+
 ## Version 2.0 – 28.11.2026
 
 ### Neu

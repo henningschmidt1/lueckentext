@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Schülerseite – Version 2.0 – 28.11.2026 -->
+<!-- Kooperativer Lückentext – Schülerseite – Version 2.1 – 01.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -52,7 +52,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
   <h1 id="titel"></h1>
 </header>
 <main id="inhalt"><p class="laden">Text wird geladen …</p></main>
-<footer>Version 2.0 · 28.11.2026</footer>
+<footer>Version 2.1 · 01.12.2026</footer>
 
 <div id="leiste" hidden>
   <div class="innen">
@@ -76,7 +76,7 @@ var KONFIG = {
   server: "https://db.cloudteaching.de",
   sammlung: "texte",
   wartezeitMs: 10000,
-  maxGruppe: 2,            // Version 2.0: Gruppen mit 2 Rollen; 3 und 4 folgen
+  maxGruppe: 2,            // Version 2.1: Gruppen mit 2 Rollen; 3 und 4 folgen
   rollen: ["A", "B", "C", "D"]
 };
 
@@ -109,18 +109,18 @@ function meldungZeigen(ueberschrift, zeilen){
 }
 
 /* =====================================================================
-   BAUSTEIN: Adresse auswerten (?text=bwl-01&n=2&rolle=A)
+   BAUSTEIN: Adresse auswerten (?text=<Datensatz-ID>&n=2&rolle=A)
    ===================================================================== */
 function adresseLesen(){
   var q = new URLSearchParams(location.search);
-  var text = (q.get("text") || "").trim().toLowerCase();
+  var text = (q.get("text") || "").trim();
   var n = parseInt(q.get("n") || "", 10);
   var r = (q.get("rolle") || "").trim().toUpperCase();
   if (r === "SOLO") n = 1;
   if (!n) n = 2;
   var fehler = [];
-  if (!text) fehler.push("In der Adresse fehlt der Text (z. B. ?text=bwl-01&n=2&rolle=A).");
-  else if (!/^[a-z0-9-]+$/.test(text)) fehler.push("Die Textkennung „" + text + "“ ist ungültig.");
+  if (!text) fehler.push("In der Adresse fehlt der Text. Bitte den QR-Code erneut scannen.");
+  else if (!/^[a-z0-9]{15}$/.test(text)) fehler.push("Die Text-ID in der Adresse ist ungültig. Bitte den QR-Code erneut scannen.");
   if (n < 1 || n > KONFIG.maxGruppe) fehler.push("Gruppengröße " + n + " wird in dieser Version noch nicht unterstützt (möglich: 1 bis " + KONFIG.maxGruppe + ").");
   var rolle = n === 1 ? "solo" : r;
   if (n > 1 && KONFIG.rollen.slice(0, n).indexOf(r) === -1) fehler.push("Die Rolle fehlt oder passt nicht zur Gruppengröße (möglich: " + KONFIG.rollen.slice(0, n).join(", ") + ").");
@@ -128,25 +128,26 @@ function adresseLesen(){
 }
 
 /* =====================================================================
-   BAUSTEIN: Text aus PocketBase laden
+   BAUSTEIN: Text aus PocketBase laden (Einzelabruf über die Datensatz-ID)
+   Fehlerarten: "unbekannt" (404), "zuviel" (429), "server" (sonstige
+   Antwort), "netz" (keine Verbindung oder Zeitüberschreitung)
    ===================================================================== */
-function textLaden(kennung){
-  var url = KONFIG.server + "/api/collections/" + KONFIG.sammlung + "/records?perPage=1&filter=" +
-            encodeURIComponent("kennung='" + kennung + "'") + "&fields=kennung,titel,luecken,importtext";
+function textLaden(id){
+  var url = KONFIG.server + "/api/collections/" + KONFIG.sammlung + "/records/" +
+            encodeURIComponent(id) + "?fields=titel,luecken,importtext";
   var abbruch = new AbortController();
   var timer = setTimeout(function(){ abbruch.abort(); }, KONFIG.wartezeitMs);
-  return fetch(url, { signal: abbruch.signal })
-    .then(function(antwort){
+  return fetch(url, { signal: abbruch.signal }).then(
+    function(antwort){
       clearTimeout(timer);
+      if (antwort.status === 404) throw new Error("unbekannt");
+      if (antwort.status === 429) throw new Error("zuviel");
       if (!antwort.ok) throw new Error("server");
       return antwort.json();
-    })
-    .then(function(daten){
-      if (!daten.items || !daten.items.length) throw new Error("unbekannt");
-      return daten.items[0];
-    }, function(err){
+    },
+    function(){
       clearTimeout(timer);
-      throw err && err.message === "unbekannt" ? err : new Error(err && err.message === "server" ? "server" : "netz");
+      throw new Error("netz");
     });
 }
 
@@ -413,13 +414,17 @@ textLaden(adresse.text).then(function(datensatz){
   var daten = importLesen(datensatz.importtext || "", datensatz.luecken);
   if (!daten.titel && datensatz.titel) daten.titel = datensatz.titel;
   if (daten.fehler.length){
-    meldungZeigen("Fehler im Text", ["Der Text „" + adresse.text + "“ kann nicht gestartet werden. Bitte die Lehrkraft informieren."].concat(daten.fehler));
+    meldungZeigen("Fehler im Text", ["Dieser Text kann nicht gestartet werden. Bitte die Lehrkraft informieren."].concat(daten.fehler));
     return;
   }
   spielStarten(daten, adresse.n, adresse.rolle);
-}, function(err){
-  if (err.message === "unbekannt") meldungZeigen("Text nicht gefunden", ["Den Text „" + adresse.text + "“ gibt es nicht. Bitte den QR-Code bzw. Link prüfen."]);
-  else meldungZeigen("Keine Verbindung", ["Der Text konnte nicht geladen werden. Bitte Internetverbindung prüfen und die Seite neu laden."]);
+}).catch(function(err){
+  var art = err && err.message;
+  if (art === "unbekannt") meldungZeigen("Text nicht gefunden", ["Diesen Text gibt es nicht (mehr). Bitte den QR-Code erneut scannen oder die Lehrkraft fragen."]);
+  else if (art === "zuviel") meldungZeigen("Zu viele Anfragen", ["Der Server ist gerade ausgelastet. Bitte eine Minute warten und die Seite neu laden."]);
+  else if (art === "server") meldungZeigen("Serverfehler", ["Der Text konnte nicht geladen werden. Bitte die Seite neu laden; wenn es weiter nicht klappt, die Lehrkraft informieren."]);
+  else if (art === "netz") meldungZeigen("Keine Verbindung", ["Der Text konnte nicht geladen werden. Bitte Internetverbindung prüfen und die Seite neu laden."]);
+  else { meldungZeigen("Fehler", ["Beim Starten ist ein unerwarteter Fehler aufgetreten. Bitte die Seite neu laden."]); throw err; }
 });
 })();
 </script>
