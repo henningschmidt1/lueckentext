@@ -1,5 +1,17 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.5 – 01.12.2026
+
+### Neu
+- Höchstens 3 Prüfversuche (auch Übung); Knopf zeigt verbleibende Versuche („Prüfen (2)“), Fehlermeldung nennt sie.
+- Knopf „Lösung“ ab dem ersten Prüfen: zeigt die richtigen Wörter in den eigenen Lücken (gestrichelt, kursiv); nach dem 3. Fehlversuch automatisch. Während die Lösung angezeigt wird, kein Lösungswort-Teil; Eingaben gesperrt bis „Neu starten“.
+- Speichern auf dem Gerät (localStorage) je Text, Gruppengröße und Rolle: Eingaben, Wortreihenfolge, Versuche, Lösungs- und Erfolgsstatus bleiben beim Neuladen erhalten. Gesperrter Speicher (z. B. privater Modus) → Spiel läuft ohne Speichern weiter (Hinweis in der Konsole).
+- test.html: Tests für den Speicherschlüssel (35 Tests).
+
+### Geändert
+- „Neu starten“ setzt zusätzlich Versuche, Lösungsanzeige und gespeicherten Stand zurück; Rückfrage lautet kurz „Wirklich?“.
+- Nach fehlerfreier Prüfung ist „Prüfen“ gesperrt, bis eine Lücke geändert wird.
+
 ## Version 2.4 – 01.12.2026
 
 ### Geändert

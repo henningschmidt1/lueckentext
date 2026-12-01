@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Schülerseite – Version 2.4 – 01.12.2026 -->
+<!-- Kooperativer Lückentext – Schülerseite – Version 2.5 – 01.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -41,9 +41,13 @@ main{max-width:760px;margin:0 auto;padding:12px 16px}
 #pruefen{background:var(--rolle);color:#fff;border:none}
 #pruefen:disabled{background:#bbb;color:#f2f2f2;cursor:default}
 #neu{background:#fff;color:#333;border:2px solid #999}
+#loesungzeigen{background:#fff;color:var(--rolle);border:2px solid var(--rolle)}
+#loesungzeigen[hidden]{display:none}
+.luecke.loesungsanzeige{width:auto;border:2px dashed var(--rolle);background:#fff;color:var(--rolle);font-style:italic;font-weight:600;cursor:default}
 #ergebnis{display:none;margin-bottom:6px;padding:6px 10px;border-radius:9px;font-size:15px;line-height:1.35}
 #ergebnis.fehler{display:block;background:#fdecea;color:var(--fehler);border:2px solid var(--fehler)}
 #ergebnis.ok{display:block;background:#fff;border:2px solid var(--rolle)}
+#ergebnis.info{display:block;background:#fff;border:2px dashed var(--rolle);color:#333}
 .loesung{display:block;font-size:26px;font-weight:700;letter-spacing:.15em;color:var(--rolle);margin:2px 0}
 .meldungen{color:var(--fehler);line-height:1.5}
 footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.4}
@@ -56,7 +60,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
   <h1 id="titel"></h1>
 </header>
 <main id="inhalt"><p class="laden">Text wird geladen …</p></main>
-<footer>Version 2.4 · 01.12.2026</footer>
+<footer>Version 2.5 · 01.12.2026</footer>
 
 <div id="leiste" hidden>
   <div class="innen">
@@ -65,6 +69,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
     <div id="woerter"></div>
     <div class="knoepfe">
       <button id="neu" type="button">Neu starten</button>
+      <button id="loesungzeigen" type="button" hidden>Lösung</button>
       <button id="pruefen" type="button" disabled>Prüfen</button>
     </div>
   </div>
@@ -82,6 +87,7 @@ var KONFIG = {
   sammlung: "texte",
   wartezeitMs: 10000,
   maxGruppe: 4,
+  maxVersuche: 3,
   rollen: ["A", "B", "C", "D"]
 };
 
@@ -287,13 +293,40 @@ function auswerten(loesungen, eingesetzt, n, rolle){
 // Logik für die Testseite test.html zugänglich machen (keine Oberfläche)
 window.LueckentextLogik = {
   importLesen: importLesen, lueckeGehoert: lueckeGehoert, woerterFuer: woerterFuer,
-  loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken, auswerten: auswerten
+  loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken, auswerten: auswerten,
+  speicherSchluessel: speicherSchluessel
 };
+
+/* =====================================================================
+   BAUSTEIN: Speichern auf dem Gerät (localStorage, nur lokal)
+   Gespeichert werden Eingaben, Wortreihenfolge, Prüfversuche und Status
+   je Text, Gruppengröße und Rolle. Ist der Speicher gesperrt (z. B.
+   privater Modus), läuft das Spiel ohne Speichern weiter.
+   ===================================================================== */
+function speicherSchluessel(textId, n, rolle){ return "lueckentext:" + textId + ":" + n + ":" + rolle; }
+
+function standLaden(schluessel){
+  try {
+    var roh = window.localStorage.getItem(schluessel);
+    return roh ? JSON.parse(roh) : null;
+  } catch (err){
+    console.warn("Gespeicherter Stand nicht lesbar – Start ohne gespeicherten Stand.", err);
+    return null;
+  }
+}
+function standSpeichern(schluessel, stand){
+  try { window.localStorage.setItem(schluessel, JSON.stringify(stand)); }
+  catch (err){ console.warn("Stand konnte nicht gespeichert werden – Spiel läuft ohne Speichern weiter.", err); }
+}
+function standLoeschen(schluessel){
+  try { window.localStorage.removeItem(schluessel); }
+  catch (err){ console.warn("Gespeicherter Stand konnte nicht gelöscht werden.", err); }
+}
 
 /* =====================================================================
    BAUSTEIN: Lückentext-Oberfläche
    ===================================================================== */
-function spielStarten(daten, n, rolle){
+function spielStarten(daten, n, rolle, textId){
   var inhalt = document.getElementById("inhalt");
   inhalt.textContent = "";
   document.body.className = "rolle-" + rolle;
@@ -304,15 +337,40 @@ function spielStarten(daten, n, rolle){
   var luecken = daten.luecken;
   var woerter = woerterFuer(daten, n, rolle);
   var eigene = eigeneLuecken(luecken.length, n, rolle);
+  var schluessel = speicherSchluessel(textId, n, rolle);
 
-  var belegung, gewaehlt, gewaehlteLuecke, reihenfolge, falsch;
+  // Zustand
+  var belegung, gewaehlt, gewaehlteLuecke, reihenfolge, falsch, versuche, loesungAngezeigt, geloest;
+
   function zuruecksetzen(){
     belegung = luecken.map(function(){ return null; });
     gewaehlt = null;
     gewaehlteLuecke = null;
     falsch = {};
+    versuche = 0;
+    loesungAngezeigt = false;
+    geloest = false;
     reihenfolge = mischen(woerter.map(function(_, i){ return i; }));
-    ergebnisZeigen(null);
+  }
+
+  // Gespeicherten Stand übernehmen, wenn er zu diesem Text passt
+  function wiederherstellen(){
+    var s = standLaden(schluessel);
+    if (!s || JSON.stringify(s.woerter) !== JSON.stringify(woerter) ||
+        !Array.isArray(s.belegung) || s.belegung.length !== luecken.length) return false;
+    belegung = s.belegung;
+    reihenfolge = s.reihenfolge;
+    versuche = s.versuche || 0;
+    loesungAngezeigt = !!s.loesungAngezeigt;
+    geloest = !!s.geloest;
+    gewaehlt = null;
+    gewaehlteLuecke = null;
+    falsch = {};
+    return true;
+  }
+  function speichern(){
+    standSpeichern(schluessel, { woerter: woerter, belegung: belegung, reihenfolge: reihenfolge,
+      versuche: versuche, loesungAngezeigt: loesungAngezeigt, geloest: geloest });
   }
 
   var textBox = el("div", "text");
@@ -336,6 +394,7 @@ function spielStarten(daten, n, rolle){
   var leiste = document.getElementById("leiste");
   var woerterEl = document.getElementById("woerter");
   var pruefenBtn = document.getElementById("pruefen");
+  var loesungBtn = document.getElementById("loesungzeigen");
   var neuBtn = document.getElementById("neu");
   var ergebnisEl = document.getElementById("ergebnis");
   var zaehlerStand = document.getElementById("zaehlerstand");
@@ -347,25 +406,42 @@ function spielStarten(daten, n, rolle){
   function ergebnisZeigen(art, teile){
     ergebnisEl.className = art || "";
     ergebnisEl.textContent = "";
-    if (teile) teile.forEach(function(t){ ergebnisEl.appendChild(t); });
+    if (teile) teile.forEach(function(t){ ergebnisEl.appendChild(typeof t === "string" ? document.createTextNode(t) : t); });
+  }
+  function erfolgZeigen(){
+    if (n === 1){
+      ergebnisZeigen("ok", ["Alles richtig! Lösungswort:", el("span", "loesung", daten.loesungswort)]);
+    } else {
+      ergebnisZeigen("ok", [
+        "Alles richtig! Dein Teil des Lösungsworts (Teil " + (rollenIndex(rolle) + 1) + " von " + n + "):",
+        el("span", "loesung", loesungswortTeil(daten.loesungswort, n, rolle)),
+        "Setzt das Lösungswort mit eurer Gruppe zusammen."
+      ]);
+    }
+  }
+  function loesungshinweisZeigen(){
+    ergebnisZeigen("info", ["Die Lösung wird angezeigt (gestrichelt). Für einen neuen Versuch „Neu starten“ antippen."]);
   }
   function benutzt(w){ return belegung.indexOf(w) !== -1; }
+  function eigeneLuecke(i){ return n === 1 || lueckeGehoert(i, n) === rolle; }
 
   function zeichnen(){
     lueckenEl.forEach(function(s, i){
       var w = belegung[i];
-      s.textContent = w === null ? " " : woerter[w];
-      s.classList.toggle("voll", w !== null);
-      s.classList.toggle("ziel", w === null && gewaehlt !== null);
-      s.classList.toggle("falsch", !!falsch[i]);
+      var zeigeLoesung = loesungAngezeigt && eigeneLuecke(i);
+      s.textContent = zeigeLoesung ? luecken[i] : (w === null || loesungAngezeigt ? " " : woerter[w]);
+      s.classList.toggle("loesungsanzeige", zeigeLoesung);
+      s.classList.toggle("voll", !loesungAngezeigt && w !== null);
+      s.classList.toggle("ziel", !loesungAngezeigt && w === null && gewaehlt !== null);
+      s.classList.toggle("falsch", !loesungAngezeigt && !!falsch[i]);
       s.classList.toggle("auswahl", gewaehlteLuecke === i);
-      s.setAttribute("aria-label", w === null ? "Lücke " + (i + 1) + ", leer" : "Lücke " + (i + 1) + ": " + woerter[w]);
+      s.setAttribute("aria-label", "Lücke " + (i + 1) + ": " + (s.textContent.trim() || "leer"));
     });
     woerterEl.textContent = "";
     reihenfolge.forEach(function(w){
       var b = el("button", "wort", woerter[w]);
       b.type = "button";
-      if (benutzt(w)){ b.classList.add("benutzt"); b.disabled = true; }
+      if (loesungAngezeigt || benutzt(w)){ b.classList.add("benutzt"); b.disabled = true; }
       else if (gewaehlt === w) b.classList.add("gewaehlt");
       b.addEventListener("click", function(){
         if (gewaehlteLuecke !== null){ gewaehlt = w; lueckeAntippen(gewaehlteLuecke); return; }
@@ -377,16 +453,21 @@ function spielStarten(daten, n, rolle){
     var gefuellt = belegung.filter(function(w){ return w !== null; }).length;
     zaehlerStand.textContent = gefuellt + " / " + eigene;
     zaehlerStand.classList.toggle("voll", gefuellt >= eigene);
-    pruefenBtn.disabled = gefuellt < eigene;
+    pruefenBtn.disabled = loesungAngezeigt || geloest || versuche >= KONFIG.maxVersuche || gefuellt < eigene;
+    pruefenBtn.textContent = versuche > 0 && !loesungAngezeigt && !geloest && versuche < KONFIG.maxVersuche
+      ? "Prüfen (" + (KONFIG.maxVersuche - versuche) + ")" : "Prüfen";
+    loesungBtn.hidden = versuche === 0 || loesungAngezeigt || geloest;
     abstand();
   }
 
   function lueckeAntippen(i){
+    if (loesungAngezeigt) return;
     if (gewaehlt !== null){ belegung[i] = gewaehlt; gewaehlt = null; gewaehlteLuecke = null; }
     else if (belegung[i] !== null){ belegung[i] = null; gewaehlteLuecke = null; }
     else { gewaehlteLuecke = gewaehlteLuecke === i ? null : i; zeichnen(); return; }
     delete falsch[i];
-    if (ergebnisEl.className === "ok") ergebnisZeigen(null);
+    if (geloest){ geloest = false; ergebnisZeigen(null); }
+    speichern();
     zeichnen();
   }
   lueckenEl.forEach(function(s, i){
@@ -396,7 +477,20 @@ function spielStarten(daten, n, rolle){
     });
   });
 
+  function loesungAnzeigen(){
+    loesungAngezeigt = true;
+    geloest = false;
+    gewaehlt = null;
+    gewaehlteLuecke = null;
+    falsch = {};
+    loesungshinweisZeigen();
+    speichern();
+    zeichnen();
+  }
+
   pruefenBtn.onclick = function(){
+    if (loesungAngezeigt || geloest || versuche >= KONFIG.maxVersuche) return;
+    versuche++;
     falsch = {};
     var eingesetzt = belegung.map(function(w){ return w === null ? null : woerter[w]; });
     var falscheLuecken = auswerten(luecken, eingesetzt, n, rolle);
@@ -404,32 +498,37 @@ function spielStarten(daten, n, rolle){
     var anzahl = falscheLuecken.length;
     gewaehlt = null;
     gewaehlteLuecke = null;
-    if (anzahl){
-      ergebnisZeigen("fehler", [document.createTextNode(
-        (anzahl === 1 ? "1 Fehler" : anzahl + " Fehler") + " – die rot markierten Lücken stimmen nicht. Korrigieren und erneut prüfen.")]);
-    } else if (n === 1){
-      ergebnisZeigen("ok", [document.createTextNode("Alles richtig! Lösungswort:"), el("span", "loesung", daten.loesungswort)]);
+    if (!anzahl){
+      geloest = true;
+      erfolgZeigen();
+    } else if (versuche >= KONFIG.maxVersuche){
+      speichern();
+      loesungAnzeigen();
+      ergebnisZeigen("info", [KONFIG.maxVersuche + " Versuche verbraucht – die Lösung wird angezeigt (gestrichelt). Für einen neuen Versuch „Neu starten“ antippen."]);
+      return;
     } else {
-      var nr = rollenIndex(rolle) + 1;
-      ergebnisZeigen("ok", [
-        document.createTextNode("Alles richtig! Dein Teil des Lösungsworts (Teil " + nr + " von " + n + "):"),
-        el("span", "loesung", loesungswortTeil(daten.loesungswort, n, rolle)),
-        document.createTextNode("Setzt das Lösungswort mit eurer Gruppe zusammen.")
-      ]);
+      var rest = KONFIG.maxVersuche - versuche;
+      ergebnisZeigen("fehler", [(anzahl === 1 ? "1 Fehler" : anzahl + " Fehler") +
+        " – die rot markierten Lücken stimmen nicht. Noch " + rest + (rest === 1 ? " Versuch." : " Versuche.")]);
     }
+    speichern();
     zeichnen();
   };
+
+  loesungBtn.onclick = loesungAnzeigen;
 
   var neuTimer = null;
   neuBtn.onclick = function(){
     if (!neuTimer){
-      neuBtn.textContent = "Wirklich neu starten?";
+      neuBtn.textContent = "Wirklich?";
       neuTimer = setTimeout(function(){ neuBtn.textContent = "Neu starten"; neuTimer = null; }, 3000);
       return;
     }
     clearTimeout(neuTimer); neuTimer = null;
     neuBtn.textContent = "Neu starten";
+    standLoeschen(schluessel);
     zuruecksetzen();
+    ergebnisZeigen(null);
     zeichnen();
     window.scrollTo(0, 0);
   };
@@ -437,7 +536,12 @@ function spielStarten(daten, n, rolle){
   function abstand(){ document.body.style.paddingBottom = (leiste.offsetHeight + 16) + "px"; }
   window.addEventListener("resize", abstand);
 
-  zuruecksetzen();
+  if (wiederherstellen()){
+    if (loesungAngezeigt) loesungshinweisZeigen();
+    else if (geloest) erfolgZeigen();
+  } else {
+    zuruecksetzen();
+  }
   zeichnen();
 }
 
@@ -460,7 +564,7 @@ textLaden(adresse.text).then(function(datensatz){
     meldungZeigen("Text zu kurz", ["Dieser Text hat nur " + daten.luecken.length + " Lücken und reicht nicht für eine Gruppe mit " + adresse.n + " Personen. Bitte die Lehrkraft informieren."]);
     return;
   }
-  spielStarten(daten, adresse.n, adresse.rolle);
+  spielStarten(daten, adresse.n, adresse.rolle, adresse.text);
 }).catch(function(err){
   var art = err && err.message;
   if (art === "unbekannt") meldungZeigen("Text nicht gefunden", ["Diesen Text gibt es nicht (mehr). Bitte den QR-Code erneut scannen oder die Lehrkraft fragen."]);

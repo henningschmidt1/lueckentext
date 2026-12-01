@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für die Logik der Schülerseite (index.html) – Version 2.2 – 01.12.2026 -->
+<!-- Testseite für die Logik der Schülerseite (index.html) – Version 2.5 – 01.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -98,6 +98,10 @@ function testen(L){
   pruefe("Auswertung A vertauscht", L.auswerten(lsg, vertauscht, 2, "A"), [0, 2]);
   pruefe("Auswertung Übung alles richtig", L.auswerten(lsg, lsg.slice(), 1, "solo"), []);
   pruefe("Auswertung Groß-/Kleinschreibung egal", L.auswerten(["GmbH"], ["gmbh"], 1, "solo"), []);
+
+  // Speicherschlüssel: getrennt je Text, Gruppengröße und Rolle
+  pruefe("Speicherschlüssel", L.speicherSchluessel("0fvvj0rw2tdt6q5", 3, "B"), "lueckentext:0fvvj0rw2tdt6q5:3:B");
+  pruefe("Speicherschlüssel verschieden je Rolle", L.speicherSchluessel("x", 2, "A") !== L.speicherSchluessel("x", 2, "B"), true);
 }
 
 function anzeigen(){
