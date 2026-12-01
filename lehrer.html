@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.6 – 01.12.2026 -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lückentext – Lehrerbereich</title>
+<style>
+:root{--haupt:#37474f;--hell:#eceff1;--fehler:#c62828;--ok:#2e7d32}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a;background:#f5f6f7}
+header{background:var(--haupt);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header b{font-size:19px}
+header .konto{margin-left:auto;font-size:14px}
+header .konto button{font:inherit;background:none;border:none;color:#fff;text-decoration:underline;cursor:pointer;padding:0}
+main{max-width:1000px;margin:0 auto;padding:20px}
+.karte{background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.karte h2{margin:0 0 4px;font-size:18px}
+.unter{color:#666;font-size:14px;margin:0 0 12px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input{font:inherit;width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:6px;background:#fff}
+.knoepfe{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:2px solid var(--haupt);background:#fff;color:var(--haupt);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primaer{background:var(--haupt);color:#fff}
+.btn.klein{padding:3px 9px;font-size:14px;margin:2px 4px 2px 0}
+.btn.gefahr{border-color:var(--fehler);color:var(--fehler)}
+.btn.gefahr.primaer{background:var(--fehler);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.meldung{border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
+.meldung.ok{background:#e8f5e9;border:1px solid var(--ok);color:#1b5e20}
+.meldung.fehler{background:#fdecea;border:1px solid var(--fehler);color:var(--fehler)}
+.anmelden{max-width:380px;margin:40px auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #e3e3e3;vertical-align:middle}
+th{font-size:13px;color:#666;font-weight:600}
+td.zahl{text-align:right}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef;padding:1px 6px;border-radius:4px}
+tr.warnung td{background:#fdecea;color:var(--fehler);font-size:14px}
+.leer{color:#666;text-align:center;padding:24px 0}
+footer{font-size:12px;color:#888;text-align:center;padding:16px}
+[hidden]{display:none !important}
+@media (max-width:700px){ .nebensache{display:none} main{padding:12px} }
+</style>
+</head>
+<body>
+
+<header>
+  <b>Lückentext – Lehrerbereich</b>
+  <span class="konto" id="konto" hidden><span id="kontoname"></span> · <button type="button" id="abmelden">Abmelden</button></span>
+</header>
+
+<main>
+  <!-- ============ ANMELDUNG ============ -->
+  <section id="bereichAnmeldung" hidden>
+    <form class="karte anmelden" id="anmeldeformular" novalidate>
+      <h2>Anmelden</h2>
+      <p class="unter">Mit dem Lehrerkonto.</p>
+      <label for="email">E-Mail</label>
+      <input type="email" id="email" autocomplete="username" required>
+      <label for="passwort">Passwort</label>
+      <input type="password" id="passwort" autocomplete="current-password" required>
+      <div class="knoepfe"><button class="btn primaer" type="submit" id="anmeldeknopf">Anmelden</button></div>
+      <div class="meldung fehler" id="anmeldemeldung" hidden></div>
+    </form>
+  </section>
+
+  <!-- ============ MEINE TEXTE ============ -->
+  <section id="bereichTexte" hidden>
+    <div class="karte">
+      <h2>Meine Texte</h2>
+      <p class="unter">Gespeicherte Lückentexte. „Vorschau“ öffnet den Text als Übung in einem neuen Tab.</p>
+      <div class="knoepfe" style="margin:0 0 12px">
+        <button class="btn primaer" type="button" disabled title="folgt im nächsten Arbeitsschritt">+ Neuer Text</button>
+        <input type="search" id="suche" placeholder="Suchen (Kennung, Titel, Fach) …" style="max-width:300px">
+        <button class="btn" type="button" id="neuLaden">Aktualisieren</button>
+      </div>
+      <div class="meldung" id="textmeldung" hidden></div>
+      <table>
+        <thead><tr><th>Kennung</th><th>Titel</th><th class="nebensache">Fach</th><th class="zahl nebensache">Lücken</th><th class="nebensache">Geändert</th><th>Aktionen</th></tr></thead>
+        <tbody id="textliste"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="leer" id="laden">Wird geladen …</p>
+</main>
+
+<footer>Lehrerseite · Version 2.6 · 01.12.2026</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* =====================================================================
+   BAUSTEIN: Einstellungen
+   ===================================================================== */
+var KONFIG = {
+  server: "https://db.cloudteaching.de",
+  wartezeitMs: 15000,
+  sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
+};
+
+/* =====================================================================
+   BAUSTEIN: Hilfsfunktionen
+   ===================================================================== */
+function el(tag, klasse, text){
+  var e = document.createElement(tag);
+  if (klasse) e.className = klasse;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function $(id){ return document.getElementById(id); }
+function datumDeutsch(pbDatum){
+  if (!pbDatum) return "";
+  var d = new Date(String(pbDatum).replace(" ", "T"));
+  return isNaN(d) ? "" : d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+function meldung(element, art, text){
+  element.className = "meldung " + art;
+  element.textContent = text;
+  element.hidden = !text;
+}
+
+/* =====================================================================
+   BAUSTEIN: Sitzung (Anmeldetoken nur im sessionStorage dieses Tabs)
+   ===================================================================== */
+var sitzung = null;   // { token, record }
+function sitzungLaden(){
+  try {
+    var roh = window.sessionStorage.getItem(KONFIG.sitzungSchluessel);
+    return roh ? JSON.parse(roh) : null;
+  } catch (err){
+    console.warn("Sitzung nicht lesbar – neue Anmeldung nötig.", err);
+    return null;
+  }
+}
+function sitzungSpeichern(s){
+  sitzung = s;
+  try { window.sessionStorage.setItem(KONFIG.sitzungSchluessel, JSON.stringify(s)); }
+  catch (err){ console.warn("Sitzung kann nicht gespeichert werden – nach Neuladen erneut anmelden.", err); }
+}
+function sitzungBeenden(){
+  sitzung = null;
+  try { window.sessionStorage.removeItem(KONFIG.sitzungSchluessel); }
+  catch (err){ console.warn("Sitzung konnte nicht gelöscht werden.", err); }
+}
+
+/* =====================================================================
+   BAUSTEIN: PocketBase-Zugriff (REST-API per fetch)
+   Fehler werden als Error mit .art geworfen:
+   "anmeldung" (400 beim Login), "abgelaufen" (401), "verboten" (403),
+   "unbekannt" (404), "zuviel" (429), "server", "netz"
+   ===================================================================== */
+function api(methode, pfad, daten){
+  var kopf = {};
+  if (daten) kopf["Content-Type"] = "application/json";
+  if (sitzung && sitzung.token) kopf["Authorization"] = sitzung.token;
+  var abbruch = new AbortController();
+  var timer = setTimeout(function(){ abbruch.abort(); }, KONFIG.wartezeitMs);
+  return fetch(KONFIG.server + pfad, {
+    method: methode, headers: kopf, signal: abbruch.signal,
+    body: daten ? JSON.stringify(daten) : undefined
+  }).then(function(antwort){
+    clearTimeout(timer);
+    if (antwort.status === 204) return null;
+    if (antwort.ok) return antwort.json();
+    var fehler = new Error("HTTP " + antwort.status);
+    fehler.art = { 400: "anmeldung", 401: "abgelaufen", 403: "verboten", 404: "unbekannt", 429: "zuviel" }[antwort.status] || "server";
+    throw fehler;
+  }, function(){
+    clearTimeout(timer);
+    var fehler = new Error("keine Verbindung");
+    fehler.art = "netz";
+    throw fehler;
+  });
+}
+function fehlertext(err){
+  switch (err && err.art){
+    case "zuviel": return "Zu viele Anfragen – bitte eine Minute warten.";
+    case "netz": return "Keine Verbindung zum Server. Internetverbindung prüfen und erneut versuchen.";
+    case "verboten": return "Keine Berechtigung für diese Aktion.";
+    case "unbekannt": return "Eintrag nicht gefunden (vielleicht schon gelöscht).";
+    case "abgelaufen": return "Die Anmeldung ist abgelaufen. Bitte erneut anmelden.";
+    default: return "Fehler beim Server (" + (err && err.message) + "). Bitte erneut versuchen.";
+  }
+}
+
+/* =====================================================================
+   BAUSTEIN: Anmeldung
+   ===================================================================== */
+function anmeldungZeigen(hinweis){
+  $("laden").hidden = true;
+  $("bereichTexte").hidden = true;
+  $("konto").hidden = true;
+  $("bereichAnmeldung").hidden = false;
+  meldung($("anmeldemeldung"), "fehler", hinweis || "");
+  $("email").focus();
+}
+
+$("anmeldeformular").addEventListener("submit", function(e){
+  e.preventDefault();
+  var email = $("email").value.trim(), passwort = $("passwort").value;
+  if (!email || !passwort){ meldung($("anmeldemeldung"), "fehler", "Bitte E-Mail und Passwort eingeben."); return; }
+  var knopf = $("anmeldeknopf");
+  knopf.disabled = true;
+  meldung($("anmeldemeldung"), "fehler", "");
+  api("POST", "/api/collections/users/auth-with-password", { identity: email, password: passwort })
+    .then(function(antwort){
+      $("passwort").value = "";
+      sitzungSpeichern({ token: antwort.token, record: antwort.record });
+      angemeldet();
+    })
+    .catch(function(err){
+      if (err.art === "anmeldung") meldung($("anmeldemeldung"), "fehler", "E-Mail oder Passwort falsch.");
+      else if (err.art === "zuviel") meldung($("anmeldemeldung"), "fehler", "Zu viele Anmeldeversuche – bitte eine Minute warten.");
+      else meldung($("anmeldemeldung"), "fehler", fehlertext(err));
+    })
+    .then(function(){ knopf.disabled = false; });
+});
+
+$("abmelden").addEventListener("click", function(){
+  sitzungBeenden();
+  anmeldungZeigen("");
+});
+
+function angemeldet(){
+  $("bereichAnmeldung").hidden = true;
+  $("konto").hidden = false;
+  $("kontoname").textContent = "Angemeldet als " + (sitzung.record.name || sitzung.record.email || "Lehrkraft");
+  $("bereichTexte").hidden = false;
+  texteLaden();
+}
+
+// Gespeicherte Sitzung prüfen und Token erneuern
+function start(){
+  sitzung = sitzungLaden();
+  if (!sitzung || !sitzung.token){ anmeldungZeigen(""); return; }
+  api("POST", "/api/collections/users/auth-refresh")
+    .then(function(antwort){
+      sitzungSpeichern({ token: antwort.token, record: antwort.record });
+      $("laden").hidden = true;
+      angemeldet();
+    })
+    .catch(function(err){
+      sitzungBeenden();
+      anmeldungZeigen(err.art === "abgelaufen" || err.art === "anmeldung" || err.art === "unbekannt" ? "" : fehlertext(err));
+    });
+}
+
+/* =====================================================================
+   BAUSTEIN: Meine Texte (Liste, Suche, Vorschau, Löschen)
+   ===================================================================== */
+var texte = [];
+
+function texteLaden(){
+  meldung($("textmeldung"), "", "");
+  $("textliste").textContent = "";
+  $("textliste").appendChild(zeile("Texte werden geladen …"));
+  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&fields=id,kennung,titel,fach,luecken,updated")
+    .then(function(antwort){
+      texte = antwort.items || [];
+      listeZeichnen();
+    })
+    .catch(function(err){
+      if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
+      $("textliste").textContent = "";
+      meldung($("textmeldung"), "fehler", fehlertext(err));
+    });
+}
+
+function zeile(text){
+  var tr = el("tr"), td = el("td", "leer", text);
+  td.colSpan = 6;
+  tr.appendChild(td);
+  return tr;
+}
+
+function listeZeichnen(){
+  var suche = $("suche").value.trim().toLowerCase();
+  var liste = $("textliste");
+  liste.textContent = "";
+  var treffer = texte.filter(function(t){
+    return !suche || [t.kennung, t.titel, t.fach].join(" ").toLowerCase().indexOf(suche) !== -1;
+  });
+  if (!texte.length){ liste.appendChild(zeile("Noch keine Texte vorhanden.")); return; }
+  if (!treffer.length){ liste.appendChild(zeile("Kein Text passt zur Suche.")); return; }
+  treffer.forEach(function(t){
+    var tr = el("tr");
+    var tdKennung = el("td"); tdKennung.appendChild(el("span", "code", t.kennung));
+    tr.appendChild(tdKennung);
+    tr.appendChild(el("td", null, t.titel));
+    tr.appendChild(el("td", "nebensache", t.fach || ""));
+    tr.appendChild(el("td", "zahl nebensache", String(t.luecken)));
+    tr.appendChild(el("td", "nebensache", datumDeutsch(t.updated)));
+    var tdAktion = el("td");
+    var qr = el("button", "btn klein", "QR-Codes"); qr.type = "button"; qr.disabled = true; qr.title = "folgt in einem späteren Arbeitsschritt";
+    var bearbeiten = el("button", "btn klein", "Bearbeiten"); bearbeiten.type = "button"; bearbeiten.disabled = true; bearbeiten.title = "folgt in einem späteren Arbeitsschritt";
+    var vorschau = el("a", "btn klein", "Vorschau");
+    vorschau.href = "index.html?text=" + encodeURIComponent(t.id) + "&n=1";
+    vorschau.target = "_blank";
+    vorschau.rel = "noopener";
+    var loeschen = el("button", "btn klein gefahr", "Löschen"); loeschen.type = "button";
+    loeschen.addEventListener("click", function(){ loeschAbfrage(tr, t); });
+    [qr, bearbeiten, vorschau, loeschen].forEach(function(k){ tdAktion.appendChild(k); });
+    tr.appendChild(tdAktion);
+    liste.appendChild(tr);
+  });
+}
+
+function loeschAbfrage(tr, t){
+  if (tr.nextSibling && tr.nextSibling.classList && tr.nextSibling.classList.contains("warnung")) return;
+  var warn = el("tr", "warnung"), td = el("td");
+  td.colSpan = 6;
+  td.appendChild(document.createTextNode("„" + t.titel + "“ (" + t.kennung + ") wirklich löschen? Gedruckte QR-Codes zu diesem Text werden ungültig. "));
+  var ja = el("button", "btn klein gefahr primaer", "Endgültig löschen"); ja.type = "button";
+  var nein = el("button", "btn klein", "Abbrechen"); nein.type = "button";
+  nein.addEventListener("click", function(){ warn.remove(); });
+  ja.addEventListener("click", function(){
+    ja.disabled = true; nein.disabled = true;
+    api("DELETE", "/api/collections/texte/records/" + encodeURIComponent(t.id))
+      .then(function(){
+        texte = texte.filter(function(x){ return x.id !== t.id; });
+        listeZeichnen();
+        meldung($("textmeldung"), "ok", "„" + t.titel + "“ wurde gelöscht.");
+      })
+      .catch(function(err){
+        warn.remove();
+        if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
+        meldung($("textmeldung"), "fehler", "Löschen fehlgeschlagen: " + fehlertext(err));
+      });
+  });
+  td.appendChild(ja); td.appendChild(nein);
+  warn.appendChild(td);
+  tr.parentNode.insertBefore(warn, tr.nextSibling);
+}
+
+$("suche").addEventListener("input", listeZeichnen);
+$("neuLaden").addEventListener("click", texteLaden);
+
+start();
+})();
+</script>
+</body>
+</html>

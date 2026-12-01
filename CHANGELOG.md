@@ -1,5 +1,17 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.6 – 01.12.2026
+
+### Neu
+- Lehrerseite `lehrer.html` (erste Fassung):
+  - Anmeldung mit dem PocketBase-Lehrerkonto (`auth-with-password`); Meldungen bei falschen Daten, Rate Limit (429) und fehlender Verbindung.
+  - Anmeldetoken nur im sessionStorage des Tabs (endet beim Schließen); beim Neuladen Token-Erneuerung über `auth-refresh`; „Abmelden“.
+  - „Meine Texte“: Liste der eigenen Texte (Kennung, Titel, Fach, Lücken, Datum), Suche, „Aktualisieren“.
+  - „Vorschau“ öffnet den Text als Übung (`index.html?text=<ID>&n=1`) in einem neuen Tab.
+  - „Löschen“ mit Bestätigung und Warnung „Gedruckte QR-Codes zu diesem Text werden ungültig.“
+  - „Neuer Text“, „Bearbeiten“, „QR-Codes“ noch deaktiviert (folgen).
+- Seite mit `noindex` (nicht in Suchmaschinen).
+
 ## Version 2.5 – 01.12.2026
 
 ### Neu
