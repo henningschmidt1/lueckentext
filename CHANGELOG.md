@@ -1,5 +1,16 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.2 – 01.12.2026
+
+### Neu
+- Gruppen mit 3 und 4 Rollen (`n=3`, `n=4`; Rollen C orange, D lila). Lücken und Füllwörter reihum, Lösungswort in n Teile (erste Rollen bei Rest je ein Buchstabe mehr).
+- Lückenzähler oben in der Wortleiste: „Du füllst 3 von 8 Lücken.“ und Stand „0 / 3“; Übung: „Du füllst alle 8 Lücken.“
+- Meldung, wenn ein Text weniger Lücken hat als die Gruppe Personen.
+- Testseite `test.html`: prüft Importtext, Verteilung, Lösungswort-Teile und Auswertung für 1–4 Rollen (33 Tests, Aufruf über `http://localhost:8000/test.html`).
+
+### Geändert
+- Auswertung als eigene Funktion `auswerten()` und Zahl der eigenen Lücken als `eigeneLuecken()` aus der Oberfläche herausgelöst; Logikfunktionen über `window.LueckentextLogik` für die Testseite zugänglich.
+
 ## Version 2.1 – 01.12.2026
 
 ### Geändert

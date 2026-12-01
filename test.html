@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- Testseite für die Logik der Schülerseite (index.html) – Version 2.2 – 01.12.2026 -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test – Lückentext-Logik</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;margin:20px;line-height:1.5}
+h1{font-size:20px}
+.ok{color:#1b5e20}.fehler{color:#c62828;font-weight:600}
+#summe{font-size:18px;font-weight:700;padding:8px 12px;border-radius:8px;display:inline-block}
+#summe.ok{background:#e8f5e9}#summe.fehler{background:#fdecea}
+li{margin:2px 0}
+iframe{display:none}
+</style>
+</head>
+<body>
+<h1>Test der Lückentext-Logik</h1>
+<p>Lädt <code>index.html</code> unsichtbar und prüft die reinen Funktionen mit festen Beispielen (ohne Server).</p>
+<p id="summe">Test läuft …</p>
+<ul id="liste"></ul>
+<iframe id="seite" src="index.html"></iframe>
+
+<script>
+(function(){
+"use strict";
+
+var BEISPIEL = [
+  "Titel: Rechtsformen",
+  "Lösungswort: HAFTUNG",
+  "Text:",
+  "Wer allein führt, ist [Einzelunternehmer]. In der [OHG] haften alle. Der [Komplementär] haftet voll.",
+  "",
+  "Die [GmbH] haftet mit dem [Stammkapital]. Vertreten durch den [Geschäftsführer]. Regeln im [Gesellschaftsvertrag]. Eintrag ins [Handelsregister].",
+  "Füllwörter:",
+  "Aktionär; Prokurist; Aufsichtsrat; Grundkapital; AG; Vorstand; Genossenschaftsregister; Kaufmann"
+].join("\n");
+
+var ergebnisse = [];
+function pruefe(name, ist, soll){
+  var a = JSON.stringify(ist), b = JSON.stringify(soll);
+  ergebnisse.push({ name: name, ok: a === b, ist: a, soll: b });
+}
+function enthaelt(name, liste, teil){
+  var ok = liste.some(function(z){ return z.indexOf(teil) !== -1; });
+  ergebnisse.push({ name: name, ok: ok, ist: JSON.stringify(liste), soll: "Meldung mit „" + teil + "“" });
+}
+
+function testen(L){
+  // Importtext
+  var d = L.importLesen(BEISPIEL, 8);
+  pruefe("Import: keine Fehler", d.fehler, []);
+  pruefe("Import: 8 Lücken", d.luecken.length, 8);
+  pruefe("Import: 8 Füllwörter", d.fuell.length, 8);
+  pruefe("Import: 2 Absätze", d.absaetze.length, 2);
+  pruefe("Import: Lösungswort", d.loesungswort, "HAFTUNG");
+  enthaelt("Import: falsche Lückenzahl", L.importLesen(BEISPIEL, 12).fehler, "erwartet: 12");
+  enthaelt("Import: offene Klammer", L.importLesen(BEISPIEL.replace("[OHG]", "[OHG"), 8).fehler, "nicht geschlossen");
+  enthaelt("Import: leere Klammer", L.importLesen(BEISPIEL.replace("[OHG]", "[ ]"), 8).fehler, "Leere Klammer");
+  enthaelt("Import: Füllwort = Lösungswort", L.importLesen(BEISPIEL.replace("Kaufmann", "GmbH"), 8).fehler, "auch ein Lösungswort");
+  enthaelt("Import: Lösungswort zu kurz", L.importLesen(BEISPIEL.replace("HAFTUNG", "BANK"), 8).fehler, "zu kurz");
+  enthaelt("Import: Titel fehlt", L.importLesen(BEISPIEL.replace("Titel: Rechtsformen", ""), 8).fehler, "Titel fehlt");
+  enthaelt("Import: Füllwörter fehlen", L.importLesen(BEISPIEL.split("Füllwörter:")[0], 8).fehler, "Füllwörter fehlen");
+
+  // Verteilung der Lücken
+  function reihe(anzahl, n){ var r = []; for (var i = 0; i < anzahl; i++) r.push(L.lueckeGehoert(i, n)); return r.join(""); }
+  pruefe("Lücken 8 bei n=2", reihe(8, 2), "ABABABAB");
+  pruefe("Lücken 8 bei n=3", reihe(8, 3), "ABCABCAB");
+  pruefe("Lücken 8 bei n=4", reihe(8, 4), "ABCDABCD");
+  pruefe("Eigene Lücken 9 bei n=2", [L.eigeneLuecken(9, 2, "A"), L.eigeneLuecken(9, 2, "B")], [5, 4]);
+  pruefe("Eigene Lücken 8 bei n=3", [L.eigeneLuecken(8, 3, "A"), L.eigeneLuecken(8, 3, "B"), L.eigeneLuecken(8, 3, "C")], [3, 3, 2]);
+  pruefe("Eigene Lücken Übung", L.eigeneLuecken(8, 1, "solo"), 8);
+
+  // Wörter je Rolle (Lösungswörter + Füllwörter reihum)
+  function anz(n, r){ return L.woerterFuer(d, n, r).length; }
+  pruefe("Wörter n=2 (A, B)", [anz(2, "A"), anz(2, "B")], [8, 8]);
+  pruefe("Wörter n=3 (A, B, C)", [anz(3, "A"), anz(3, "B"), anz(3, "C")], [6, 6, 4]);
+  pruefe("Wörter n=4 (A–D)", [anz(4, "A"), anz(4, "B"), anz(4, "C"), anz(4, "D")], [4, 4, 4, 4]);
+  pruefe("Wörter Übung", anz(1, "solo"), 16);
+  pruefe("Wörter n=4 Rolle C", L.woerterFuer(d, 4, "C"), ["Komplementär", "Gesellschaftsvertrag", "Aufsichtsrat", "Genossenschaftsregister"]);
+
+  // Lösungswort-Teile
+  function teile(w, n){ return ["A", "B", "C", "D"].slice(0, n).map(function(r){ return L.loesungswortTeil(w, n, r); }); }
+  pruefe("Lösungswort n=2", teile("HAFTUNG", 2), ["HAFT", "UNG"]);
+  pruefe("Lösungswort n=3", teile("HAFTUNG", 3), ["HAF", "TU", "NG"]);
+  pruefe("Lösungswort n=4", teile("HAFTUNG", 4), ["HA", "FT", "UN", "G"]);
+  pruefe("Lösungswort n=4 (BILANZ)", teile("BILANZ", 4), ["BI", "LA", "N", "Z"]);
+
+  // Auswertung
+  var lsg = d.luecken, leer = lsg.map(function(){ return null; });
+  var richtigA = lsg.map(function(w, i){ return i % 2 === 0 ? w : null; });
+  pruefe("Auswertung A richtig", L.auswerten(lsg, richtigA, 2, "A"), []);
+  pruefe("Auswertung A leer", L.auswerten(lsg, leer, 2, "A"), [0, 2, 4, 6]);
+  var fremd = richtigA.slice(); fremd[1] = "Aktionär";
+  pruefe("Auswertung A Wort in fremder Lücke", L.auswerten(lsg, fremd, 2, "A"), [1]);
+  var vertauscht = richtigA.slice(); vertauscht[0] = lsg[2]; vertauscht[2] = lsg[0];
+  pruefe("Auswertung A vertauscht", L.auswerten(lsg, vertauscht, 2, "A"), [0, 2]);
+  pruefe("Auswertung Übung alles richtig", L.auswerten(lsg, lsg.slice(), 1, "solo"), []);
+  pruefe("Auswertung Groß-/Kleinschreibung egal", L.auswerten(["GmbH"], ["gmbh"], 1, "solo"), []);
+}
+
+function anzeigen(){
+  var liste = document.getElementById("liste"), fehler = 0;
+  ergebnisse.forEach(function(e){
+    var li = document.createElement("li");
+    li.className = e.ok ? "ok" : "fehler";
+    li.textContent = (e.ok ? "✓ " : "✗ ") + e.name + (e.ok ? "" : " – ist: " + e.ist + ", soll: " + e.soll);
+    liste.appendChild(li);
+    if (!e.ok) fehler++;
+  });
+  var summe = document.getElementById("summe");
+  summe.className = fehler ? "fehler" : "ok";
+  summe.textContent = fehler ? fehler + " von " + ergebnisse.length + " Tests fehlgeschlagen" : "Alle " + ergebnisse.length + " Tests bestanden";
+}
+
+document.getElementById("seite").addEventListener("load", function(){
+  var L = this.contentWindow.LueckentextLogik;
+  if (!L){
+    var s = document.getElementById("summe");
+    s.className = "fehler";
+    s.textContent = "Logik nicht gefunden – index.html über den lokalen Server (http://localhost:8000/test.html) öffnen.";
+    return;
+  }
+  try { testen(L); }
+  catch (err){ ergebnisse.push({ name: "Unerwarteter Fehler im Test", ok: false, ist: String(err), soll: "kein Fehler" }); }
+  anzeigen();
+});
+})();
+</script>
+</body>
+</html>

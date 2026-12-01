@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Schülerseite – Version 2.1 – 01.12.2026 -->
+<!-- Kooperativer Lückentext – Schülerseite – Version 2.2 – 01.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -28,6 +28,9 @@ main{max-width:760px;margin:0 auto;padding:12px 16px}
 .luecke.auswahl{border:3px solid var(--rolle);background:var(--rolle-hell);box-shadow:0 0 0 3px rgba(0,0,0,.18)}
 #leiste{position:fixed;left:0;right:0;bottom:0;background:var(--rolle-hell);border-top:4px solid var(--rolle);padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -2px 8px rgba(0,0,0,.15);max-height:60vh;overflow-y:auto}
 #leiste .innen{max-width:760px;margin:0 auto}
+#zaehler{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px;line-height:1.3;font-weight:600;color:var(--rolle);margin:0 0 8px}
+#zaehler .stand{background:#fff;border:2px solid var(--rolle);border-radius:14px;padding:2px 10px;white-space:nowrap}
+#zaehler .stand.voll{background:var(--rolle);color:#fff}
 #woerter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .wort{font:inherit;font-size:18px;padding:8px 14px;border-radius:22px;border:2px solid var(--rolle);background:#fff;color:#1a1a1a;cursor:pointer;line-height:1.2;min-height:44px}
 .wort.gewaehlt{background:var(--rolle);color:#fff}
@@ -52,11 +55,12 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
   <h1 id="titel"></h1>
 </header>
 <main id="inhalt"><p class="laden">Text wird geladen …</p></main>
-<footer>Version 2.1 · 01.12.2026</footer>
+<footer>Version 2.2 · 01.12.2026</footer>
 
 <div id="leiste" hidden>
   <div class="innen">
     <div id="ergebnis" aria-live="polite"></div>
+    <div id="zaehler"><span id="zaehlertext"></span><span class="stand" id="zaehlerstand"></span></div>
     <div id="woerter"></div>
     <div class="knoepfe">
       <button id="neu" type="button">Neu starten</button>
@@ -76,7 +80,7 @@ var KONFIG = {
   server: "https://db.cloudteaching.de",
   sammlung: "texte",
   wartezeitMs: 10000,
-  maxGruppe: 2,            // Version 2.1: Gruppen mit 2 Rollen; 3 und 4 folgen
+  maxGruppe: 4,
   rollen: ["A", "B", "C", "D"]
 };
 
@@ -254,6 +258,37 @@ function loesungswortTeil(wort, n, rolle){
   return wort.slice(start, start + basis + (r < rest ? 1 : 0));
 }
 
+// Anzahl der Lücken, die eine Rolle füllen muss (Übung: alle)
+function eigeneLuecken(anzahl, n, rolle){
+  if (n === 1) return anzahl;
+  var r = rollenIndex(rolle);
+  return Math.floor(anzahl / n) + (r < anzahl % n ? 1 : 0);
+}
+
+/* =====================================================================
+   BAUSTEIN: Auswertung
+   loesungen: Lösungswörter je Lücke; eingesetzt: eingesetztes Wort je
+   Lücke oder null. Ergebnis: Nummern der falschen Lücken.
+   Eigene Lücke falsch, wenn leer oder falsches Wort; fremde Lücke
+   falsch, wenn dort ein Wort steht (alle Wörter dieses Geräts sind eigene).
+   ===================================================================== */
+function auswerten(loesungen, eingesetzt, n, rolle){
+  var falsch = [];
+  loesungen.forEach(function(loesung, i){
+    var w = eingesetzt[i];
+    var eigen = n === 1 || lueckeGehoert(i, n) === rolle;
+    var fehler = eigen ? (w === null || norm(w) !== norm(loesung)) : w !== null;
+    if (fehler) falsch.push(i);
+  });
+  return falsch;
+}
+
+// Logik für die Testseite test.html zugänglich machen (keine Oberfläche)
+window.LueckentextLogik = {
+  importLesen: importLesen, lueckeGehoert: lueckeGehoert, woerterFuer: woerterFuer,
+  loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken, auswerten: auswerten
+};
+
 /* =====================================================================
    BAUSTEIN: Lückentext-Oberfläche
    ===================================================================== */
@@ -265,9 +300,9 @@ function spielStarten(daten, n, rolle){
   document.getElementById("titel").textContent = daten.titel;
   document.title = daten.titel;
 
-  var luecken = daten.luecken.map(function(w, i){ return { loesung: w, besitzer: n === 1 ? "solo" : lueckeGehoert(i, n) }; });
+  var luecken = daten.luecken;
   var woerter = woerterFuer(daten, n, rolle);
-  var eigene = luecken.filter(function(l){ return n === 1 || l.besitzer === rolle; }).length;
+  var eigene = eigeneLuecken(luecken.length, n, rolle);
 
   var belegung, gewaehlt, gewaehlteLuecke, reihenfolge, falsch;
   function zuruecksetzen(){
@@ -302,6 +337,10 @@ function spielStarten(daten, n, rolle){
   var pruefenBtn = document.getElementById("pruefen");
   var neuBtn = document.getElementById("neu");
   var ergebnisEl = document.getElementById("ergebnis");
+  var zaehlerStand = document.getElementById("zaehlerstand");
+  document.getElementById("zaehlertext").textContent = n === 1
+    ? "Du füllst alle " + luecken.length + " Lücken."
+    : "Du füllst " + eigene + " von " + luecken.length + " Lücken.";
   leiste.hidden = false;
 
   function ergebnisZeigen(art, teile){
@@ -335,6 +374,8 @@ function spielStarten(daten, n, rolle){
       woerterEl.appendChild(b);
     });
     var gefuellt = belegung.filter(function(w){ return w !== null; }).length;
+    zaehlerStand.textContent = gefuellt + " / " + eigene;
+    zaehlerStand.classList.toggle("voll", gefuellt >= eigene);
     pruefenBtn.disabled = gefuellt < eigene;
     abstand();
   }
@@ -356,13 +397,10 @@ function spielStarten(daten, n, rolle){
 
   pruefenBtn.onclick = function(){
     falsch = {};
-    var anzahl = 0;
-    luecken.forEach(function(l, i){
-      var w = belegung[i];
-      var eigen = n === 1 || l.besitzer === rolle;
-      var fehlerHier = eigen ? (w === null || norm(woerter[w]) !== norm(l.loesung)) : w !== null;
-      if (fehlerHier){ falsch[i] = true; anzahl++; }
-    });
+    var eingesetzt = belegung.map(function(w){ return w === null ? null : woerter[w]; });
+    var falscheLuecken = auswerten(luecken, eingesetzt, n, rolle);
+    falscheLuecken.forEach(function(i){ falsch[i] = true; });
+    var anzahl = falscheLuecken.length;
     gewaehlt = null;
     gewaehlteLuecke = null;
     if (anzahl){
@@ -415,6 +453,10 @@ textLaden(adresse.text).then(function(datensatz){
   if (!daten.titel && datensatz.titel) daten.titel = datensatz.titel;
   if (daten.fehler.length){
     meldungZeigen("Fehler im Text", ["Dieser Text kann nicht gestartet werden. Bitte die Lehrkraft informieren."].concat(daten.fehler));
+    return;
+  }
+  if (daten.luecken.length < adresse.n){
+    meldungZeigen("Text zu kurz", ["Dieser Text hat nur " + daten.luecken.length + " Lücken und reicht nicht für eine Gruppe mit " + adresse.n + " Personen. Bitte die Lehrkraft informieren."]);
     return;
   }
   spielStarten(daten, adresse.n, adresse.rolle);
