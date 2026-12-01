@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für die Logik der Schülerseite (index.html) – Version 2.5 – 01.12.2026 -->
+<!-- Testseite für logik.js – Version 2.7 – 01.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -12,16 +12,14 @@ h1{font-size:20px}
 #summe{font-size:18px;font-weight:700;padding:8px 12px;border-radius:8px;display:inline-block}
 #summe.ok{background:#e8f5e9}#summe.fehler{background:#fdecea}
 li{margin:2px 0}
-iframe{display:none}
 </style>
 </head>
 <body>
 <h1>Test der Lückentext-Logik</h1>
-<p>Lädt <code>index.html</code> unsichtbar und prüft die reinen Funktionen mit festen Beispielen (ohne Server).</p>
+<p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<iframe id="seite" src="index.html"></iframe>
-
+<script src="logik.js"></script>
 <script>
 (function(){
 "use strict";
@@ -118,18 +116,16 @@ function anzeigen(){
   summe.textContent = fehler ? fehler + " von " + ergebnisse.length + " Tests fehlgeschlagen" : "Alle " + ergebnisse.length + " Tests bestanden";
 }
 
-document.getElementById("seite").addEventListener("load", function(){
-  var L = this.contentWindow.LueckentextLogik;
-  if (!L){
-    var s = document.getElementById("summe");
-    s.className = "fehler";
-    s.textContent = "Logik nicht gefunden – index.html über den lokalen Server (http://localhost:8000/test.html) öffnen.";
-    return;
-  }
-  try { testen(L); }
-  catch (err){ ergebnisse.push({ name: "Unerwarteter Fehler im Test", ok: false, ist: String(err), soll: "kein Fehler" }); }
-  anzeigen();
-});
+var L = window.LueckentextLogik;
+if (!L){
+  var s = document.getElementById("summe");
+  s.className = "fehler";
+  s.textContent = "logik.js nicht gefunden.";
+  return;
+}
+try { testen(L); }
+catch (err){ ergebnisse.push({ name: "Unerwarteter Fehler im Test", ok: false, ist: String(err), soll: "kein Fehler" }); }
+anzeigen();
 })();
 </script>
 </body>

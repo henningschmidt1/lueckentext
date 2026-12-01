@@ -1,5 +1,12 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.7 – 01.12.2026
+
+### Geändert
+- Reine Logik (Importtext prüfen, Verteilung, Lösungswort, Auswertung, Speicherschlüssel) aus `index.html` in die neue Datei `logik.js` ausgelagert. Grund: Die Lehrerseite muss Texte genauso prüfen wie die Schülerseite; keine doppelte Logik (Entscheidung 01.12.2026). Verhalten der Schülerseite unverändert.
+- `index.html` lädt `logik.js`; fehlt die Datei, erscheint eine Meldung statt eines leeren Bildschirms.
+- `test.html` prüft `logik.js` direkt (ohne unsichtbares Laden von `index.html`).
+
 ## Version 2.6 – 01.12.2026
 
 ### Neu

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Schülerseite – Version 2.5 – 01.12.2026 -->
+<!-- Kooperativer Lückentext – Schülerseite – Version 2.7 – 01.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -60,7 +60,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
   <h1 id="titel"></h1>
 </header>
 <main id="inhalt"><p class="laden">Text wird geladen …</p></main>
-<footer>Version 2.5 · 01.12.2026</footer>
+<footer>Version 2.7 · 01.12.2026</footer>
 
 <div id="leiste" hidden>
   <div class="innen">
@@ -75,9 +75,22 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
   </div>
 </div>
 
+<script src="logik.js"></script>
 <script>
 (function(){
 "use strict";
+
+/* Gemeinsame Logik aus logik.js (Importtext, Verteilung, Auswertung) */
+var L = window.LueckentextLogik;
+if (!L){
+  document.getElementById("rollenname").textContent = "Fehler";
+  document.getElementById("inhalt").textContent = "Die Datei logik.js konnte nicht geladen werden. Bitte die Seite neu laden.";
+  return;
+}
+var importLesen = L.importLesen, rollenIndex = L.rollenIndex, lueckeGehoert = L.lueckeGehoert,
+    woerterFuer = L.woerterFuer, loesungswortTeil = L.loesungswortTeil, eigeneLuecken = L.eigeneLuecken,
+    auswerten = L.auswerten, speicherSchluessel = L.speicherSchluessel, mischen = L.mischen;
+
 
 /* =====================================================================
    BAUSTEIN: Einstellungen
@@ -87,8 +100,7 @@ var KONFIG = {
   sammlung: "texte",
   wartezeitMs: 10000,
   maxGruppe: 4,
-  maxVersuche: 3,
-  rollen: ["A", "B", "C", "D"]
+  maxVersuche: 3
 };
 
 /* =====================================================================
@@ -99,15 +111,6 @@ function el(tag, klasse, text){
   if (klasse) e.className = klasse;
   if (text != null) e.textContent = text;
   return e;
-}
-function norm(s){ return s.trim().replace(/\s+/g, " ").toLowerCase(); }
-function anfang(s){ s = s.replace(/\s+/g, " ").trim(); return s.length > 15 ? s.slice(0, 15) : s; }
-function ende(s){ s = s.replace(/\s+/g, " ").trim(); return s.length > 15 ? s.slice(-15) : s; }
-function mischen(a){
-  for (var i = a.length - 1; i > 0; i--){
-    var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t;
-  }
-  return a;
 }
 function meldungZeigen(ueberschrift, zeilen){
   document.body.className = "rolle-keine";
@@ -134,7 +137,7 @@ function adresseLesen(){
   else if (!/^[a-z0-9]{15}$/.test(text)) fehler.push("Die Text-ID in der Adresse ist ungültig. Bitte den QR-Code erneut scannen.");
   if (n < 1 || n > KONFIG.maxGruppe) fehler.push("Gruppengröße " + n + " wird in dieser Version noch nicht unterstützt (möglich: 1 bis " + KONFIG.maxGruppe + ").");
   var rolle = n === 1 ? "solo" : r;
-  if (n > 1 && KONFIG.rollen.slice(0, n).indexOf(r) === -1) fehler.push("Die Rolle fehlt oder passt nicht zur Gruppengröße (möglich: " + KONFIG.rollen.slice(0, n).join(", ") + ").");
+  if (n > 1 && L.ROLLEN.slice(0, n).indexOf(r) === -1) fehler.push("Die Rolle fehlt oder passt nicht zur Gruppengröße (möglich: " + L.ROLLEN.slice(0, n).join(", ") + ").");
   return { text: text, n: n, rolle: rolle, fehler: fehler };
 }
 
@@ -163,147 +166,11 @@ function textLaden(id){
 }
 
 /* =====================================================================
-   BAUSTEIN: Importtext lesen und prüfen
-   ===================================================================== */
-function importLesen(roh, erwarteteLuecken){
-  var fehler = [];
-  var titel = null, loesungswort = null, textZeilen = null, fuellZeilen = null, modus = null;
-  roh.replace(/\r/g, "").split("\n").forEach(function(z){
-    var t = z.trim(), m;
-    if ((m = t.match(/^Titel:\s*(.*)$/i))){ titel = m[1].trim(); modus = null; return; }
-    if ((m = t.match(/^Lösungswort:\s*(.*)$/i))){ loesungswort = m[1].trim(); modus = null; return; }
-    if ((m = t.match(/^Text:\s*(.*)$/i))){ textZeilen = []; modus = "text"; if (m[1]) textZeilen.push(m[1]); return; }
-    if ((m = t.match(/^Füllwörter:\s*(.*)$/i))){ fuellZeilen = []; modus = "fuell"; if (m[1]) fuellZeilen.push(m[1]); return; }
-    if (modus === "text") textZeilen.push(z);
-    else if (modus === "fuell") fuellZeilen.push(z);
-  });
-
-  if (!titel) fehler.push("Titel fehlt.");
-  if (!loesungswort) fehler.push("Lösungswort fehlt.");
-  else if (loesungswort.replace(/\s/g, "").length < 6) fehler.push("Lösungswort „" + loesungswort + "“ ist zu kurz (mindestens 6 Buchstaben).");
-
-  var absaetze = [], luecken = [];
-  if (!textZeilen || !textZeilen.join("").trim()) fehler.push("Text fehlt.");
-  else {
-    textZeilen.join("\n").split(/\n\s*\n/).forEach(function(abs){
-      abs = abs.replace(/\s*\n\s*/g, " ").trim();
-      if (!abs) return;
-      var teile = [], puffer = "", i = 0;
-      while (i < abs.length){
-        var c = abs[i];
-        if (c === "["){
-          var zu = abs.indexOf("]", i + 1), auf = abs.indexOf("[", i + 1);
-          if (zu === -1 || (auf !== -1 && auf < zu)){
-            fehler.push("Klammer nach ‚" + anfang(abs.slice(i + 1)) + "…‘ nicht geschlossen.");
-            puffer += c; i++; continue;
-          }
-          var wort = abs.slice(i + 1, zu).replace(/\s+/g, " ").trim();
-          if (!wort) fehler.push("Leere Klammer [ ] nach ‚…" + ende(puffer) + "‘.");
-          else {
-            if (puffer) teile.push(puffer);
-            puffer = "";
-            teile.push({ luecke: luecken.length });
-            luecken.push(wort);
-          }
-          i = zu + 1; continue;
-        }
-        if (c === "]"){ fehler.push("Schließende Klammer ohne öffnende nach ‚…" + ende(puffer) + "‘."); i++; continue; }
-        puffer += c; i++;
-      }
-      if (puffer) teile.push(puffer);
-      absaetze.push(teile);
-    });
-    if (!luecken.length) fehler.push("Keine Lücken gefunden.");
-    else if (erwarteteLuecken && luecken.length !== erwarteteLuecken)
-      fehler.push(luecken.length + " Lücken gefunden (erwartet: " + erwarteteLuecken + ").");
-  }
-
-  var fuell = [];
-  if (!fuellZeilen) fehler.push("Füllwörter fehlen.");
-  else {
-    fuell = fuellZeilen.join(" ").split(";").map(function(w){ return w.replace(/\s+/g, " ").trim(); }).filter(Boolean);
-    if (fuell.length < 4) fehler.push("Nur " + fuell.length + " Füllwörter gefunden (mindestens 4, empfohlen 8).");
-  }
-
-  var gesehen = {};
-  luecken.forEach(function(w){
-    var k = norm(w);
-    if (gesehen[k] === "L") fehler.push("Lösungswort ‚" + w + "‘ kommt doppelt vor.");
-    gesehen[k] = "L";
-  });
-  fuell.forEach(function(w){
-    var k = norm(w);
-    if (gesehen[k] === "L") fehler.push("Füllwort ‚" + w + "‘ ist auch ein Lösungswort.");
-    else if (gesehen[k] === "F") fehler.push("Füllwort ‚" + w + "‘ kommt doppelt vor.");
-    else gesehen[k] = "F";
-  });
-
-  return { fehler: fehler, titel: titel, loesungswort: loesungswort, absaetze: absaetze, luecken: luecken, fuell: fuell };
-}
-
-/* =====================================================================
-   BAUSTEIN: Rollen und Verteilung (für 1–4 Rollen vorbereitet)
-   ===================================================================== */
-function rollenIndex(rolle){ return KONFIG.rollen.indexOf(rolle); }
-
-// Lücken reihum A, B, C, D, A, … – bei Rest haben die ersten Rollen eine mehr
-function lueckeGehoert(i, n){ return KONFIG.rollen[i % n]; }
-
-// Wörter einer Rolle: eigene Lösungswörter + Füllwörter reihum; Übung: alle
-function woerterFuer(daten, n, rolle){
-  if (n === 1) return daten.luecken.concat(daten.fuell);
-  var r = rollenIndex(rolle), liste = [];
-  daten.luecken.forEach(function(w, i){ if (i % n === r) liste.push(w); });
-  daten.fuell.forEach(function(w, i){ if (i % n === r) liste.push(w); });
-  return liste;
-}
-
-// Lösungswort in n Teile; bei Rest erhalten die ersten Rollen je einen Buchstaben mehr
-function loesungswortTeil(wort, n, rolle){
-  var r = rollenIndex(rolle), basis = Math.floor(wort.length / n), rest = wort.length % n, start = 0;
-  for (var i = 0; i < r; i++) start += basis + (i < rest ? 1 : 0);
-  return wort.slice(start, start + basis + (r < rest ? 1 : 0));
-}
-
-// Anzahl der Lücken, die eine Rolle füllen muss (Übung: alle)
-function eigeneLuecken(anzahl, n, rolle){
-  if (n === 1) return anzahl;
-  var r = rollenIndex(rolle);
-  return Math.floor(anzahl / n) + (r < anzahl % n ? 1 : 0);
-}
-
-/* =====================================================================
-   BAUSTEIN: Auswertung
-   loesungen: Lösungswörter je Lücke; eingesetzt: eingesetztes Wort je
-   Lücke oder null. Ergebnis: Nummern der falschen Lücken.
-   Eigene Lücke falsch, wenn leer oder falsches Wort; fremde Lücke
-   falsch, wenn dort ein Wort steht (alle Wörter dieses Geräts sind eigene).
-   ===================================================================== */
-function auswerten(loesungen, eingesetzt, n, rolle){
-  var falsch = [];
-  loesungen.forEach(function(loesung, i){
-    var w = eingesetzt[i];
-    var eigen = n === 1 || lueckeGehoert(i, n) === rolle;
-    var fehler = eigen ? (w === null || norm(w) !== norm(loesung)) : w !== null;
-    if (fehler) falsch.push(i);
-  });
-  return falsch;
-}
-
-// Logik für die Testseite test.html zugänglich machen (keine Oberfläche)
-window.LueckentextLogik = {
-  importLesen: importLesen, lueckeGehoert: lueckeGehoert, woerterFuer: woerterFuer,
-  loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken, auswerten: auswerten,
-  speicherSchluessel: speicherSchluessel
-};
-
-/* =====================================================================
    BAUSTEIN: Speichern auf dem Gerät (localStorage, nur lokal)
    Gespeichert werden Eingaben, Wortreihenfolge, Prüfversuche und Status
    je Text, Gruppengröße und Rolle. Ist der Speicher gesperrt (z. B.
    privater Modus), läuft das Spiel ohne Speichern weiter.
    ===================================================================== */
-function speicherSchluessel(textId, n, rolle){ return "lueckentext:" + textId + ":" + n + ":" + rolle; }
 
 function standLaden(schluessel){
   try {
