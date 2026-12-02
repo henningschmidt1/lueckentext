@@ -1,5 +1,10 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.24 – 02.12.2026
+
+### Geändert
+- PDF Musterlösung mit je einem Abschnitt ab neuer Seite für 2, 3 und 4 Schüler (Lücken in den Rollenfarben A blau, B grün, C orange, D lila); je Abschnitt Füllwörter und Teil des Lösungsworts je Rolle. Unten auf der Seite für 2 Schüler fett: „Auf den Folgeseiten Musterlösungen für 3 und 4 Schüler in einer Gruppe.“ So kann die Lehrkraft nur die benötigte Seite drucken.
+
 ## Version 2.23 – 02.12.2026
 
 ### Neu

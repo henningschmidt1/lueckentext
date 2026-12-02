@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.23 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.24 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -209,7 +209,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.23",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.24",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -1019,23 +1019,24 @@ $("qrPdf").addEventListener("click", function(){ pdfOeffnen(qrPdf, $("qrPdfMeldu
 
 /* =====================================================================
    BAUSTEIN: PDF Musterlösung
-   Text mit ausgefüllten Lücken in Rollenfarbe (Verteilung wie in der Vorschau:
-   2 Schüler, A blau, B grün), darunter Füllwörter und Lösungswort.
+   Je ein Abschnitt (ab neuer Seite) für 2, 3 und 4 Schüler: Text mit ausgefüllten
+   Lücken in Rollenfarbe, darunter Füllwörter und Teil des Lösungsworts je Rolle.
    Grundlage ist der zuletzt gespeicherte und geprüfte Stand des Formulars.
    ===================================================================== */
+var ROLLENNAME = { A: "blau", B: "grün", C: "orange", D: "lila" };
 function musterPdf(){
   var d = geprueft, kennung = gespeicherterText.kennung, titel = gespeicherterText.titel;
-  var R = PDF_RAND, breite = PDF_A4.b - 2 * R, GR = 11, ZEILE = 20, UNTEN = PDF_A4.h - R - 12;
+  var R = PDF_RAND, breite = PDF_A4.b - 2 * R, GR = 11, ZEILE = 20, UNTEN = PDF_A4.h - R - 16;
   var seiten = [], b = "", y = 0;
   function neueSeite(){ if (b) seiten.push(b); b = ""; y = 62; }
   function platz(h){ if (y + h > UNTEN) neueSeite(); }
 
   // Text in „Einheiten“ zerlegen: zwischen zwei Leerzeichen; eine Lücke bleibt mit anhängenden Satzzeichen zusammen
-  function einheiten(teile){
+  function einheiten(teile, n){
     var liste = [], aktuell = [];
     function ende(){ if (aktuell.length){ liste.push(aktuell); aktuell = []; } }
     teile.forEach(function(t){
-      if (typeof t !== "string"){ aktuell.push({ text: d.luecken[t.luecke], farbe: ROLLENFARBE[L.lueckeGehoert(t.luecke, 2)] }); return; }
+      if (typeof t !== "string"){ aktuell.push({ text: d.luecken[t.luecke], rahmen: true, farbe: ROLLENFARBE[L.lueckeGehoert(t.luecke, n)] }); return; }
       t.split(/(\s+)/).forEach(function(st){
         if (!st) return;
         if (/^\s+$/.test(st)) ende(); else aktuell.push({ text: st });
@@ -1044,37 +1045,53 @@ function musterPdf(){
     ende();
     return liste;
   }
-  function stueckBreite(st){ return st.farbe ? pdfTextbreite(st.text, GR, true) + 6 : pdfTextbreite(st.text, GR, !!st.fett); }
+  function stueckBreite(st){ return pdfTextbreite(st.text, GR, !!(st.fett || st.rahmen)) + (st.rahmen ? 6 : 0); }
   // Absatz mit Zeilenumbruch setzen; Lücken fett in Rollenfarbe mit Rahmen
-  function absatz(liste){
+  function absatz(liste, nachAbstand){
     var leer = pdfTextbreite(" ", GR, false), x = R;
     platz(ZEILE);
     liste.forEach(function(e){
       var w = e.reduce(function(s, st){ return s + stueckBreite(st); }, 0);
       if (x > R && x + w > R + breite){ x = R; y += ZEILE; platz(ZEILE); }
       e.forEach(function(st){
-        var sw = stueckBreite(st);
-        if (st.farbe){
-          b += pdfFarbe(st.farbe, "RG") + " 0.8 w " + pdfZahl(x + 0.5) + " " + pdfZahl(PDF_A4.h - y - 4.5) + " " + pdfZahl(sw - 1) + " " + pdfZahl(16) + " re S\n";
-          b += pdfText(x + 3, y, GR, true, st.farbe, st.text);
-        } else b += pdfText(x, y, GR, !!st.fett, "#1a1a1a", st.text);
+        var sw = stueckBreite(st), farbe = st.farbe || "#1a1a1a";
+        if (st.rahmen){
+          b += pdfFarbe(farbe, "RG") + " 0.8 w " + pdfZahl(x + 0.5) + " " + pdfZahl(PDF_A4.h - y - 4.5) + " " + pdfZahl(sw - 1) + " " + pdfZahl(16) + " re S\n";
+          b += pdfText(x + 3, y, GR, true, farbe, st.text);
+        } else b += pdfText(x, y, GR, !!st.fett, farbe, st.text);
         x += sw;
       });
       x += leer;
     });
-    y += ZEILE + 8;
+    y += ZEILE + (nachAbstand == null ? 8 : nachAbstand);
   }
+  function woerter(text, farbe, fett){ return text.split(/\s+/).filter(Boolean).map(function(w){ return [{ text: w, farbe: farbe, fett: fett }]; }); }
 
-  neueSeite();
-  b += pdfText(R, y, 15, true, "#1a1a1a", pdfKuerzen(titel, 15, true, breite));
-  y += 18;
-  b += pdfText(R, y, 9, false, "#666666", "Musterlösung · Farben der Lücken bei 2 Schülern: Rolle A blau, Rolle B grün");
-  y += 26;
-  d.absaetze.forEach(function(teile){ absatz(einheiten(teile)); });
-  y += 4;
-  absatz([[{ text: "Füllwörter:", fett: true }]].concat(einheiten([d.fuell.join("; ")])));
-  absatz([[{ text: "Lösungswort:", fett: true }], [{ text: d.loesungswort }]]);
+  var hinweisSeite = 0;
+  [2, 3, 4].forEach(function(n){
+    neueSeite();
+    var rollen = L.ROLLEN.slice(0, n);
+    b += pdfText(R, y, 15, true, "#1a1a1a", pdfKuerzen(titel, 15, true, breite));
+    y += 18;
+    b += pdfText(R, y, 9, false, "#666666", "Musterlösung für " + n + " Schüler · " +
+      rollen.map(function(r){ return "Rolle " + r + " " + ROLLENNAME[r]; }).join(", "));
+    y += 26;
+    d.absaetze.forEach(function(teile){ absatz(einheiten(teile, n)); });
+    y += 4;
+    // Füllwörter und Teil des Lösungsworts je Rolle
+    absatz(woerter("Füllwörter", null, true), 0);
+    rollen.forEach(function(r){
+      var eigene = d.fuell.filter(function(w, i){ return i % n === L.rollenIndex(r); });
+      absatz(woerter("Rolle " + r + ":", ROLLENFARBE[r], true).concat(woerter(eigene.join("; ") || "–")), 0);
+    });
+    y += 8;
+    absatz(woerter("Lösungswort " + d.loesungswort + ":", null, true).concat(
+      rollen.reduce(function(liste, r){ return liste.concat(woerter(r + " = " + L.loesungswortTeil(d.loesungswort, n, r), ROLLENFARBE[r], true)); }, [])));
+    if (n === 2) hinweisSeite = seiten.length;   // letzte Seite des Abschnitts für 2 Schüler (Index der noch offenen Seite)
+  });
   seiten.push(b);
+  // Hinweis unten auf der (letzten) Seite für 2 Schüler
+  seiten[hinweisSeite] += pdfText(R, PDF_A4.h - R - 2, 10, true, "#1a1a1a", "Auf den Folgeseiten Musterlösungen für 3 und 4 Schüler in einer Gruppe.");
 
   return pdfBauen({
     titel: "Musterlösung " + kennung,
