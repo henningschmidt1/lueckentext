@@ -1,5 +1,11 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.19 – 02.12.2026
+
+### Geändert
+- Kennung wird beim Tippen automatisch umgewandelt: Kleinbuchstaben, ä → ae, ö → oe, ü → ue, ß → ss, Akzente entfernt (é → e), Leerzeichen und Unterstrich → Bindestrich, andere Zeichen entfernt, höchstens 40 Zeichen. Regel am Server unverändert (`^[a-z0-9-]+$`).
+- `logik.js`: `kennungNormalisieren()`; `test.html`: 64 Tests; `logik.js?v=2.19`.
+
 ## Version 2.18 – 02.12.2026
 
 ### Geändert

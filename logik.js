@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 2.18 – 02.12.2026
+   Version 2.19 – 02.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -224,6 +224,17 @@ function titelErsetzen(roh, titel){
 // Kennung: Kleinbuchstaben, Ziffern, Bindestrich, 2–40 Zeichen (wie Feld `kennung` in PocketBase)
 function kennungGueltig(k){ return /^[a-z0-9-]{2,40}$/.test(String(k)); }
 
+// Eingabe in eine gültige Kennung umwandeln: klein, ä → ae, ö → oe, ü → ue, ß → ss,
+// andere Akzente ohne Zeichen (é → e), Leerzeichen/Unterstrich → -, übrige Zeichen entfernt, höchstens 40 Zeichen
+function kennungNormalisieren(text){
+  return String(text).toLowerCase()
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\s_]/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .slice(0, 40);
+}
+
 /* =====================================================================
    BAUSTEIN: Speicherschlüssel (Speichern auf dem Gerät)
    ===================================================================== */
@@ -245,6 +256,6 @@ window.LueckentextLogik = {
   woerterFuer: woerterFuer, loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken,
   auswerten: auswerten, speicherSchluessel: speicherSchluessel, linkParameter: linkParameter,
   woerterZaehlen: woerterZaehlen, STUFEN: STUFEN, fuellwoerterAnzahl: fuellwoerterAnzahl, wortzahlWarnung: wortzahlWarnung,
-  vorlageErstellen: vorlageErstellen, kennungGueltig: kennungGueltig, titelErsetzen: titelErsetzen
+  vorlageErstellen: vorlageErstellen, kennungGueltig: kennungGueltig, kennungNormalisieren: kennungNormalisieren, titelErsetzen: titelErsetzen
 };
 })();

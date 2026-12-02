@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 2.18 – 02.12.2026 -->
+<!-- Testseite für logik.js – Version 2.19 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=2.18"></script>
+<script src="logik.js?v=2.19"></script>
 <script>
 (function(){
 "use strict";
@@ -103,6 +103,12 @@ function testen(L){
 
   // Schülerlink für QR-Codes
   pruefe("Link Gruppe", L.linkParameter("0fvvj0rw2tdt6q5", 3, "C"), "?text=0fvvj0rw2tdt6q5&n=3&rolle=C");
+  // Kennung umwandeln
+  pruefe("Kennung: klein", L.kennungNormalisieren("HF07-KLR-Ergebnistabelle"), "hf07-klr-ergebnistabelle");
+  pruefe("Kennung: Umlaute, ß, Leerzeichen", L.kennungNormalisieren("Übung Größe_Ä"), "uebung-groesse-ae");
+  pruefe("Kennung: Akzente und Sonderzeichen", L.kennungNormalisieren("Café/€ (1)"), "cafe-1");
+  pruefe("Kennung: höchstens 40 Zeichen", L.kennungNormalisieren("ä".repeat(30)).length, 40);
+  pruefe("Kennung: Ergebnis gültig", L.kennungGueltig(L.kennungNormalisieren("BWL 03 – Kosten & Leistung")), true);
   // Titel ersetzen
   var neu = L.titelErsetzen(BEISPIEL, "Rechtsformen im Überblick");
   pruefe("Titel ersetzt", L.importLesen(neu, 8).titel, "Rechtsformen im Überblick");
