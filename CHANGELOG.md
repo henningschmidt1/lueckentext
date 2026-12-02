@@ -1,5 +1,11 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.12 – 02.12.2026
+
+### Behoben
+- Knopf „QR-Codes“ ohne Wirkung (Fehler `L.linkParameter is not a function`): Der Browser nutzte nach dem Update von 2.11 noch die alte `logik.js` aus dem Zwischenspeicher (GitHub Pages: bis 10 Minuten). `logik.js` wird jetzt mit Versionsangabe geladen (`logik.js?v=2.12`) in `lehrer.html`, `index.html` und `test.html`; bei jeder Änderung an `logik.js` die Zahl erhöhen.
+- Schülerlinks/QR-Codes falsch, wenn die Lehrerseite als `…/lueckentext/lehrer` (ohne `.html`) aufgerufen wird: Die Codes hätten auf die Lehrerseite gezeigt. Die Adresse der Schülerseite wird jetzt mit `new URL("index.html", location.href)` gebildet (betraf seit 2.8 auch die Testlinks nach dem Speichern).
+
 ## Version 2.11 – 02.12.2026
 
 ### Neu

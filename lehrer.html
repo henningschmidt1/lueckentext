@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.11 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.12 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -192,9 +192,10 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
   <p class="leer" id="laden">Wird geladen …</p>
 </main>
 
-<footer>Lehrerseite · Version 2.11 · 02.12.2026</footer>
+<footer>Lehrerseite · Version 2.12 · 02.12.2026</footer>
 
-<script src="logik.js"></script>
+<!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
+<script src="logik.js?v=2.12"></script>
 <script src="qrcodegen-1.8.0.js"></script>
 <script>
 (function(){
@@ -597,8 +598,9 @@ $("speichern").addEventListener("click", function(){
   }).then(function(){ knopf.disabled = false; });
 });
 
-// Adresse der Schülerseite neben dieser Seite (lokal: localhost, online: GitHub Pages)
-function schuelerBasis(){ return location.href.replace(/lehrer\.html.*$/, "index.html"); }
+// Adresse der Schülerseite im selben Ordner (lokal: localhost, online: GitHub Pages;
+// funktioniert auch, wenn die Seite als …/lehrer ohne „.html“ aufgerufen wird)
+function schuelerBasis(){ return new URL("index.html", location.href).href; }
 
 function linksZeigen(id){
   var basis = schuelerBasis();
