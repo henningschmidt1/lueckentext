@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.14 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.16 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -187,7 +187,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
   <p class="leer" id="laden">Wird geladen …</p>
 </main>
 
-<footer>Lehrerseite · Version 2.14 · 02.12.2026</footer>
+<footer>Lehrerseite · Version <span id="version"></span> · 02.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
 <script src="logik.js?v=2.12"></script>
@@ -196,21 +196,23 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
 (function(){
 "use strict";
 
+/* =====================================================================
+   BAUSTEIN: Einstellungen
+   ===================================================================== */
+var KONFIG = {
+  version: "2.16",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  server: "https://db.cloudteaching.de",
+  wartezeitMs: 15000,
+  sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
+};
+document.getElementById("version").textContent = KONFIG.version;
+
 /* Gemeinsame Logik aus logik.js (Importtext prüfen, Stufen, Vorlage) */
 var L = window.LueckentextLogik;
 if (!L){
   document.getElementById("laden").textContent = "Die Datei logik.js konnte nicht geladen werden. Bitte die Seite neu laden.";
   return;
 }
-
-/* =====================================================================
-   BAUSTEIN: Einstellungen
-   ===================================================================== */
-var KONFIG = {
-  server: "https://db.cloudteaching.de",
-  wartezeitMs: 15000,
-  sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
-};
 
 /* =====================================================================
    BAUSTEIN: Hilfsfunktionen
@@ -890,7 +892,8 @@ function qrPdf(){
         links.push({ x: x, yOben: oben + 30, b: CODE, h: CODE + 24, url: c.url });
       });
     }
-    b += pdfTextMitte(PDF_A4.b / 2, PDF_A4.h - 22, 8, false, "#888888", "Lückentext · " + qrText.kennung + " · Seite " + (s + 1) + " von " + seitenZahl);
+    b += pdfText(RAND, 30, 11, true, "#1a1a1a", "Lückentext");   // Kopfzeile, Schrift wie die Gruppenüberschrift
+    b += pdfTextMitte(PDF_A4.b / 2, PDF_A4.h - 22, 8, false, "#888888", "Lückentext (V" + KONFIG.version + ") - " + qrText.kennung + " - Seite " + (s + 1) + " von " + seitenZahl);
     seiten.push({ befehle: b, links: links });
   }
   return pdfBauen({ titel: "QR-Codes " + qrText.kennung + (n === 1 ? " Übung" : " " + n + "er-Gruppen"), seiten: seiten, formen: formen });

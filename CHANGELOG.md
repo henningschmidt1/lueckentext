@@ -1,5 +1,16 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.16 – 02.12.2026
+
+### Geändert
+- QR-PDF: Kopfzeile „Lückentext“ oben links auf jeder Seite, gleiche Schrift wie die Gruppenüberschrift (Helvetica fett, 11 pt).
+
+## Version 2.15 – 02.12.2026
+
+### Geändert
+- QR-PDF: Fußzeile mit Programmversion, z. B. „Lückentext (V2.15) - bwl-01 - Seite 1 von 2“.
+- Versionsnummer der Lehrerseite steht nur noch an einer Stelle (`KONFIG.version`); die Fußzeile der Seite übernimmt sie.
+
 ## Version 2.14 – 02.12.2026
 
 ### Neu
