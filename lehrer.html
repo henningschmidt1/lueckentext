@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.16 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.17 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -154,6 +154,9 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
       <label for="nKennung">Kennung (kurzer Name für die Liste, z. B. bwl-02)</label>
       <input id="nKennung" maxlength="40" style="max-width:300px" autocomplete="off">
       <p class="unter" style="margin:6px 0 0">Nur Kleinbuchstaben, Ziffern und Bindestrich; jede Kennung nur einmal.</p>
+      <label for="nTitel">Titel (sehen die Schüler, steht auf den QR-Codes)</label>
+      <input id="nTitel" maxlength="120" autocomplete="off">
+      <p class="unter" style="margin:6px 0 0">Wird beim Speichern auch in die Zeile „Titel:“ des eingefügten Textes übernommen.</p>
       <div class="knoepfe"><button class="btn primaer" type="button" id="speichern">In Datenbank speichern</button></div>
       <div class="meldung" id="speichermeldung" hidden></div>
       <div class="links" id="speicherlinks" hidden></div>
@@ -190,7 +193,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
 <footer>Lehrerseite · Version <span id="version"></span> · 02.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
-<script src="logik.js?v=2.12"></script>
+<script src="logik.js?v=2.17"></script>
 <script src="qrcodegen-1.8.0.js"></script>
 <script>
 (function(){
@@ -200,7 +203,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.16",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.17",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -532,6 +535,7 @@ $("pruefen").addEventListener("click", function(){
     return;
   }
   geprueft = d;
+  if (!$("nTitel").value.trim()) $("nTitel").value = d.titel;
   meldung($("pruefmeldung"), "ok", "✓ Text in Ordnung: " + d.luecken.length + " Lücken, " + d.fuell.length + " Füllwörter, " +
     d.woerter + " Wörter, Lösungswort " + d.loesungswort + ".");
   var warnung = L.wortzahlWarnung(d.woerter, st);
@@ -544,7 +548,7 @@ $("pruefen").addEventListener("click", function(){
 function vorschauZeigen(d){
   var box = $("vorschau");
   box.textContent = "";
-  box.appendChild(el("b", null, d.titel));
+  box.appendChild(el("b", null, $("nTitel").value.trim() || d.titel));   // Titelfeld hat Vorrang (wird beim Speichern übernommen)
   d.absaetze.forEach(function(teile){
     var p = el("p");
     teile.forEach(function(t){
@@ -562,27 +566,38 @@ $("speichern").addEventListener("click", function(){
   if (!geprueft){ meldung(box, "fehler", "Bitte zuerst prüfen."); return; }
   var kennung = $("nKennung").value.trim();
   if (!L.kennungGueltig(kennung)){ meldung(box, "fehler", "Kennung ungültig: 2–40 Zeichen, nur Kleinbuchstaben, Ziffern und Bindestrich."); return; }
+  var titel = $("nTitel").value.replace(/\s+/g, " ").trim();
+  if (!titel){ meldung(box, "fehler", "Bitte einen Titel eingeben."); return; }
+  // Titel in den Importtext schreiben (die Schülerseite liest ihn dort) und erneut prüfen
+  var importtext = L.titelErsetzen($("nImport").value, titel);
+  var d = L.importLesen(importtext, stufe().luecken);
+  if (d.fehler.length){ meldung(box, "fehler", "Der Text ist mit diesem Titel nicht gültig: " + d.fehler.join(" ")); return; }
   if (!sitzung.record.schule){ meldung(box, "fehler", "Ihrem Konto ist keine Schule zugeordnet. Bitte im PocketBase-Admin nachtragen."); return; }
   var knopf = $("speichern");
   knopf.disabled = true;
   meldung(box, "", "");
   var felder = {
     kennung: kennung,
-    titel: geprueft.titel,
+    titel: titel,
     fach: $("nFach").value.trim(),
     klasse: $("nKlasse").value.trim(),
     thema: $("nThema").value.trim(),
     schwierigkeit: $("nSchwierigkeit").value,
     luecken: geprueft.luecken.length,
     woerter: geprueft.woerter,
-    importtext: $("nImport").value
+    importtext: importtext
   };
   // Neu: Besitzer und Schule aus dem Konto; Bearbeiten: beide bleiben unverändert (nicht mitsenden)
   var anfrage = bearbeiteId
     ? api("PATCH", "/api/collections/texte/records/" + encodeURIComponent(bearbeiteId), felder)
     : api("POST", "/api/collections/texte/records", Object.assign({ besitzer: sitzung.record.id, schule: sitzung.record.schule }, felder));
   anfrage.then(function(datensatz){
-    meldung(box, "ok", "„" + geprueft.titel + "“ wurde als " + kennung + (bearbeiteId ? " geändert (gleiche ID, Links gelten weiter)." : " gespeichert."));
+    // Formular, Prüfergebnis und Vorschau auf den gespeicherten Stand bringen
+    $("nImport").value = importtext;
+    $("nTitel").value = titel;
+    geprueft = d;
+    vorschauZeigen(d);
+    meldung(box, "ok", "„" + titel + "“ wurde als " + kennung + (bearbeiteId ? " geändert (gleiche ID, Links gelten weiter)." : " gespeichert."));
     if (!bearbeiteId){ bearbeiteId = datensatz.id; kopfZeigen(kennung); }
     linksZeigen(datensatz.id);
     texteLaden();
@@ -635,6 +650,7 @@ function formularOeffnen(d){
   stufeWaehlen(d ? d.luecken : 12);
   $("nImport").value = d ? d.importtext : "";
   $("nKennung").value = d ? d.kennung : "";
+  $("nTitel").value = d ? (d.titel || "") : "";
   $("kopiertHinweis").textContent = "";
   if (d) kopfZeigen(d.kennung);
   else { $("bearbeitenKopf").hidden = true; $("speichern").textContent = "In Datenbank speichern"; }
@@ -882,7 +898,7 @@ function qrPdf(){
       var g = s * jeSeite + k + 1, oben = RAND + k * (BLOCK + LUECKE);
       b += "0.6 G 0.6 w [4 3] 0 d " + pdfZahl(RAND) + " " + pdfZahl(PDF_A4.h - oben - BLOCK) + " " + pdfZahl(breite) + " " + pdfZahl(BLOCK) + " re S [] 0 d\n";
       b += pdfText(RAND + 12, oben + 20, 11, true, "#1a1a1a",
-        pdfKuerzen((n === 1 ? "Übung" : "Gruppe " + g) + " · " + qrText.titel + " (" + qrText.kennung + ")", 11, true, breite - 24));
+        pdfKuerzen((n === 1 ? "Übung" : "Gruppe " + g) + " · " + qrText.titel, 11, true, breite - 24));
       var x0 = RAND + (breite - reiheBreite) / 2;
       codes.forEach(function(c, i){
         var x = x0 + i * (CODE + ABSTAND);

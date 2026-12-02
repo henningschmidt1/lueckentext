@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 2.12 – 02.12.2026 -->
+<!-- Testseite für logik.js – Version 2.17 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=2.12"></script>
+<script src="logik.js?v=2.17"></script>
 <script>
 (function(){
 "use strict";
@@ -103,6 +103,12 @@ function testen(L){
 
   // Schülerlink für QR-Codes
   pruefe("Link Gruppe", L.linkParameter("0fvvj0rw2tdt6q5", 3, "C"), "?text=0fvvj0rw2tdt6q5&n=3&rolle=C");
+  // Titel ersetzen
+  var neu = L.titelErsetzen(BEISPIEL, "Rechtsformen im Überblick");
+  pruefe("Titel ersetzt", L.importLesen(neu, 8).titel, "Rechtsformen im Überblick");
+  pruefe("Rest unverändert", neu.split("\n").slice(1).join("\n"), BEISPIEL.split("\n").slice(1).join("\n"));
+  pruefe("Titel ohne Zeilenumbruch", L.titelErsetzen("Titel: A\nText:", "B\nC"), "Titel: B C\nText:");
+  pruefe("Titel fehlt → vorangestellt", L.titelErsetzen("Text: x", "Neu"), "Titel: Neu\nText: x");
   pruefe("Link Übung ohne Rolle", L.linkParameter("0fvvj0rw2tdt6q5", 1, "A"), "?text=0fvvj0rw2tdt6q5&n=1");
 
   // Wortzahl, Stufen, Vorlage, Kennung (Lehrerseite)

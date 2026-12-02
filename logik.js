@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 2.12 – 02.12.2026
+   Version 2.17 – 02.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -206,6 +206,18 @@ function vorlageErstellen(a, stufe){
   ].join("\n");
 }
 
+// Titel im Importtext ersetzen (jede Zeile „Titel: …“; fehlt sie, wird sie vorangestellt).
+// Die Schülerseite liest den Titel aus dem Importtext, deshalb muss er dort stehen.
+function titelErsetzen(roh, titel){
+  var zeile = "Titel: " + String(titel).replace(/[\r\n]+/g, " ").trim();
+  var zeilen = roh.replace(/\r/g, "").split("\n"), gefunden = false;
+  zeilen = zeilen.map(function(z){
+    if (/^\s*Titel:/i.test(z)){ gefunden = true; return zeile; }
+    return z;
+  });
+  return gefunden ? zeilen.join("\n") : zeile + "\n" + zeilen.join("\n");
+}
+
 // Kennung: Kleinbuchstaben, Ziffern, Bindestrich, 2–40 Zeichen (wie Feld `kennung` in PocketBase)
 function kennungGueltig(k){ return /^[a-z0-9-]{2,40}$/.test(String(k)); }
 
@@ -230,6 +242,6 @@ window.LueckentextLogik = {
   woerterFuer: woerterFuer, loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken,
   auswerten: auswerten, speicherSchluessel: speicherSchluessel, linkParameter: linkParameter,
   woerterZaehlen: woerterZaehlen, STUFEN: STUFEN, wortzahlWarnung: wortzahlWarnung,
-  vorlageErstellen: vorlageErstellen, kennungGueltig: kennungGueltig
+  vorlageErstellen: vorlageErstellen, kennungGueltig: kennungGueltig, titelErsetzen: titelErsetzen
 };
 })();

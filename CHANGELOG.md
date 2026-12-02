@@ -1,5 +1,16 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.17 – 02.12.2026
+
+### Neu
+- „Neuer Text“/„Bearbeiten“, Schritt 4: Feld „Titel“ unter der Kennung. Beim Prüfen wird es aus dem eingefügten Text gefüllt, wenn es leer ist; beim Bearbeiten steht der gespeicherte Titel darin.
+- Beim Speichern wird der Titel auch in die Zeile „Titel:“ des Importtextes geschrieben (die Schülerseite liest ihn dort), der Text erneut geprüft und die Vorschau aktualisiert.
+- `logik.js`: `titelErsetzen(roh, titel)`; `test.html`: 52 Tests.
+
+### Geändert
+- QR-PDF: Gruppenüberschrift nur mit Titel, ohne Kennung (Kennung steht in der Fußzeile).
+- `logik.js?v=2.17` in allen Seiten (logik.js geändert).
+
 ## Version 2.16 – 02.12.2026
 
 ### Geändert
