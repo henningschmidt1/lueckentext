@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.22 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.23 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -161,6 +161,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
         <button class="btn primaer" type="button" id="speichern">In Datenbank speichern</button>
         <button class="btn" type="button" id="zurueckUnten">Meine Texte</button>
         <button class="btn" type="button" id="qrUnten">QR-Codes anzeigen</button>
+        <button class="btn" type="button" id="musterPdf">PDF Musterlösung</button>
       </div>
       <p class="unter" id="knopfHinweis" style="margin:6px 0 0"></p>
       <div class="meldung" id="speichermeldung" hidden></div>
@@ -208,7 +209,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.22",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.23",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -653,7 +654,8 @@ function knoepfeAktualisieren(){
   $("speichern").disabled = gespeichert;
   $("zurueckUnten").disabled = !gespeichert;
   $("qrUnten").disabled = !gespeichert;
-  $("knopfHinweis").textContent = gespeichert ? "" : "„Meine Texte“ und „QR-Codes anzeigen“ sind nach dem Speichern verfügbar.";
+  $("musterPdf").disabled = !gespeichert;
+  $("knopfHinweis").textContent = gespeichert ? "" : "„Meine Texte“, „QR-Codes anzeigen“ und „PDF Musterlösung“ sind nach dem Speichern verfügbar.";
 }
 function formularGeaendert(){
   if (geaendert) return;
@@ -765,7 +767,7 @@ function qrSvg(inhalt, zeichen, farbe){
    und anklickbare Bereiche mit Weblink.
    Maße in Punkt (1 mm = 2,835 pt), Ursprung oben links.
    ===================================================================== */
-var PDF_A4 = { b: 595.28, h: 841.89 };
+var PDF_A4 = { b: 595.28, h: 841.89 }, PDF_RAND = 42.5;   // Rand 15 mm
 var CP1252 = { "€":128, "‚":130, "ƒ":131, "„":132, "…":133, "†":134, "‡":135, "ˆ":136, "‰":137, "Š":138, "‹":139, "Œ":140, "Ž":142,
   "‘":145, "’":146, "“":147, "”":148, "•":149, "–":150, "—":151, "˜":152, "™":153, "š":154, "›":155, "œ":156, "ž":158, "Ÿ":159 };
 
@@ -810,6 +812,12 @@ function pdfTextMitte(xMitte, yOben, groesse, fett, farbe, text){
 function pdfForm(name, xLinks, yOben, groesse, formGroesse){
   var s = groesse / formGroesse;
   return "q " + pdfZahl(s) + " 0 0 " + pdfZahl(s) + " " + pdfZahl(xLinks) + " " + pdfZahl(PDF_A4.h - yOben - groesse) + " cm /" + name + " Do Q\n";
+}
+
+// Kopfzeile „Lückentext“ und Fußzeile mit Programmversion, Kennung und Seitenzahl (gleich für alle PDFs)
+function pdfKopfFuss(kennung, seite, seitenZahl){
+  return pdfText(PDF_RAND, 30, 11, true, "#1a1a1a", "Lückentext") +
+    pdfTextMitte(PDF_A4.b / 2, PDF_A4.h - 22, 8, false, "#888888", "Lückentext (V" + KONFIG.version + ") - " + kennung + " - Seite " + seite + " von " + seitenZahl);
 }
 
 // QR-Code als Formular (Koordinaten in Modulen, PDF-Ursprung unten links)
@@ -920,7 +928,7 @@ function qrAnzahl(){ return Math.min(20, Math.max(1, Math.floor(Number($("qrAnza
 // PDF: je Gruppe ein gestrichelt umrandeter Block (zum Ausschneiden), 4 Blöcke je A4-Seite
 function qrPdf(){
   var n = Number($("qrN").value), anzahl = qrAnzahl(), codes = qrListe(n);
-  var RAND = 42.5, CODE = 110, ABSTAND = 22, BLOCK = 178, LUECKE = 12;
+  var RAND = PDF_RAND, CODE = 110, ABSTAND = 22, BLOCK = 178, LUECKE = 12;
   var breite = PDF_A4.b - 2 * RAND, jeSeite = Math.floor((PDF_A4.h - 2 * RAND + LUECKE) / (BLOCK + LUECKE));
   var formen = {};
   codes.forEach(function(c, i){ formen["Q" + i] = pdfQrForm(c.url, c.zeichen, ROLLENFARBE[c.zeichen]); });
@@ -942,8 +950,7 @@ function qrPdf(){
         links.push({ x: x, yOben: oben + 30, b: CODE, h: CODE + 24, url: c.url });
       });
     }
-    b += pdfText(RAND, 30, 11, true, "#1a1a1a", "Lückentext");   // Kopfzeile, Schrift wie die Gruppenüberschrift
-    b += pdfTextMitte(PDF_A4.b / 2, PDF_A4.h - 22, 8, false, "#888888", "Lückentext (V" + KONFIG.version + ") - " + qrText.kennung + " - Seite " + (s + 1) + " von " + seitenZahl);
+    b += pdfKopfFuss(qrText.kennung, s + 1, seitenZahl);
     seiten.push({ befehle: b, links: links });
   }
   return pdfBauen({ titel: "QR-Codes " + qrText.kennung + (n === 1 ? " Übung" : " " + n + "er-Gruppen"), seiten: seiten, formen: formen });
@@ -988,26 +995,94 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("
 document.addEventListener("fullscreenchange", function(){ if (!document.fullscreenElement && !$("qrVoll").hidden) qrVollbildSchliessen(); });
 
 $("qrN").addEventListener("change", qrZeichnen);
+// Erzeugt eine PDF und öffnet sie in einem neuen Tab; Fehler und Popup-Sperre in box
 var pdfAdresse = null;   // Blob-Adresse der zuletzt erzeugten PDF
-$("qrPdf").addEventListener("click", function(){
-  meldung($("qrPdfMeldung"), "", "");
+function pdfOeffnen(erzeugen, box){
+  meldung(box, "", "");
   var bytes;
-  try { bytes = qrPdf(); }
+  try { bytes = erzeugen(); }
   catch (err){
     console.error("PDF konnte nicht erzeugt werden.", err);
-    meldung($("qrPdfMeldung"), "fehler", "Die PDF konnte nicht erzeugt werden (" + err.message + ").");
+    meldung(box, "fehler", "Die PDF konnte nicht erzeugt werden (" + err.message + ").");
     return;
   }
   if (pdfAdresse) URL.revokeObjectURL(pdfAdresse);
   pdfAdresse = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
   if (!window.open(pdfAdresse, "_blank")){
     // Popup-Sperre: Link zum Anklicken anbieten
-    var box = $("qrPdfMeldung");
     meldung(box, "warnung", "Der Browser hat den neuen Tab blockiert. ");
     var a = el("a", null, "PDF öffnen"); a.href = pdfAdresse; a.target = "_blank"; a.rel = "noopener";
     box.appendChild(a);
   }
-});
+}
+$("qrPdf").addEventListener("click", function(){ pdfOeffnen(qrPdf, $("qrPdfMeldung")); });
+
+/* =====================================================================
+   BAUSTEIN: PDF Musterlösung
+   Text mit ausgefüllten Lücken in Rollenfarbe (Verteilung wie in der Vorschau:
+   2 Schüler, A blau, B grün), darunter Füllwörter und Lösungswort.
+   Grundlage ist der zuletzt gespeicherte und geprüfte Stand des Formulars.
+   ===================================================================== */
+function musterPdf(){
+  var d = geprueft, kennung = gespeicherterText.kennung, titel = gespeicherterText.titel;
+  var R = PDF_RAND, breite = PDF_A4.b - 2 * R, GR = 11, ZEILE = 20, UNTEN = PDF_A4.h - R - 12;
+  var seiten = [], b = "", y = 0;
+  function neueSeite(){ if (b) seiten.push(b); b = ""; y = 62; }
+  function platz(h){ if (y + h > UNTEN) neueSeite(); }
+
+  // Text in „Einheiten“ zerlegen: zwischen zwei Leerzeichen; eine Lücke bleibt mit anhängenden Satzzeichen zusammen
+  function einheiten(teile){
+    var liste = [], aktuell = [];
+    function ende(){ if (aktuell.length){ liste.push(aktuell); aktuell = []; } }
+    teile.forEach(function(t){
+      if (typeof t !== "string"){ aktuell.push({ text: d.luecken[t.luecke], farbe: ROLLENFARBE[L.lueckeGehoert(t.luecke, 2)] }); return; }
+      t.split(/(\s+)/).forEach(function(st){
+        if (!st) return;
+        if (/^\s+$/.test(st)) ende(); else aktuell.push({ text: st });
+      });
+    });
+    ende();
+    return liste;
+  }
+  function stueckBreite(st){ return st.farbe ? pdfTextbreite(st.text, GR, true) + 6 : pdfTextbreite(st.text, GR, !!st.fett); }
+  // Absatz mit Zeilenumbruch setzen; Lücken fett in Rollenfarbe mit Rahmen
+  function absatz(liste){
+    var leer = pdfTextbreite(" ", GR, false), x = R;
+    platz(ZEILE);
+    liste.forEach(function(e){
+      var w = e.reduce(function(s, st){ return s + stueckBreite(st); }, 0);
+      if (x > R && x + w > R + breite){ x = R; y += ZEILE; platz(ZEILE); }
+      e.forEach(function(st){
+        var sw = stueckBreite(st);
+        if (st.farbe){
+          b += pdfFarbe(st.farbe, "RG") + " 0.8 w " + pdfZahl(x + 0.5) + " " + pdfZahl(PDF_A4.h - y - 4.5) + " " + pdfZahl(sw - 1) + " " + pdfZahl(16) + " re S\n";
+          b += pdfText(x + 3, y, GR, true, st.farbe, st.text);
+        } else b += pdfText(x, y, GR, !!st.fett, "#1a1a1a", st.text);
+        x += sw;
+      });
+      x += leer;
+    });
+    y += ZEILE + 8;
+  }
+
+  neueSeite();
+  b += pdfText(R, y, 15, true, "#1a1a1a", pdfKuerzen(titel, 15, true, breite));
+  y += 18;
+  b += pdfText(R, y, 9, false, "#666666", "Musterlösung · Farben der Lücken bei 2 Schülern: Rolle A blau, Rolle B grün");
+  y += 26;
+  d.absaetze.forEach(function(teile){ absatz(einheiten(teile)); });
+  y += 4;
+  absatz([[{ text: "Füllwörter:", fett: true }]].concat(einheiten([d.fuell.join("; ")])));
+  absatz([[{ text: "Lösungswort:", fett: true }], [{ text: d.loesungswort }]]);
+  seiten.push(b);
+
+  return pdfBauen({
+    titel: "Musterlösung " + kennung,
+    seiten: seiten.map(function(befehle, i){ return { befehle: befehle + pdfKopfFuss(kennung, i + 1, seiten.length), links: [] }; }),
+    formen: {}
+  });
+}
+$("musterPdf").addEventListener("click", function(){ pdfOeffnen(musterPdf, $("speichermeldung")); });
 $("qrZurueckKnopf").addEventListener("click", function(){
   $("bereichQR").hidden = true;
   $("bereichTexte").hidden = false;

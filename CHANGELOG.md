@@ -1,5 +1,13 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.23 – 02.12.2026
+
+### Neu
+- Schritt 4: vierter Knopf „PDF Musterlösung“ (aktiv wie „QR-Codes anzeigen“, also nach dem Speichern). Öffnet in einem neuen Tab eine A4-PDF mit Titel, dem Text und den ausgefüllten Lücken in Rollenfarbe mit Rahmen (Verteilung wie in der Vorschau: 2 Schüler, A blau, B grün), darunter Füllwörter und Lösungswort; Kopf- und Fußzeile wie bei der QR-PDF; längere Texte über mehrere Seiten.
+
+### Geändert
+- PDF-Baustein: Kopf-/Fußzeile (`pdfKopfFuss`) und Öffnen im neuen Tab (`pdfOeffnen`) gemeinsam für QR-PDF und Musterlösung.
+
 ## Version 2.22 – 02.12.2026
 
 ### Geändert
