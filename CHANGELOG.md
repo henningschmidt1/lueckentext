@@ -1,5 +1,10 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.25 – 02.12.2026
+
+### Geändert
+- Hinweis unter „Kennung“: „Großbuchstaben → Kleinbuchstaben“ statt „Kleinbuchstaben“.
+
 ## Version 2.24 – 02.12.2026
 
 ### Geändert

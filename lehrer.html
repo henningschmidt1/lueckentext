@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.24 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.25 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -153,7 +153,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
       <h2><span class="schritt">4</span>Speichern</h2>
       <label for="nKennung">Kennung (kurzer Name für die Liste, z. B. bwl-02)</label>
       <input id="nKennung" maxlength="80" style="max-width:300px" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <p class="unter" style="margin:6px 0 0">Wird beim Speichern umgewandelt: Kleinbuchstaben, ä → ae, ß → ss, Leerzeichen → Bindestrich; jede Kennung nur einmal.</p>
+      <p class="unter" style="margin:6px 0 0">Wird beim Speichern umgewandelt: Großbuchstaben → Kleinbuchstaben, ä → ae, ß → ss, Leerzeichen → Bindestrich; jede Kennung nur einmal.</p>
       <label for="nTitel">Titel (sehen die Schüler, steht auf den QR-Codes)</label>
       <input id="nTitel" maxlength="120" autocomplete="off">
       <p class="unter" style="margin:6px 0 0">Wird beim Speichern auch in die Zeile „Titel:“ des eingefügten Textes übernommen.</p>
@@ -209,7 +209,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.24",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.25",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
