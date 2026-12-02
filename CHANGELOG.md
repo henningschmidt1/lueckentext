@@ -1,5 +1,13 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2 – Stand 02.12.2026: Funktionsumfang abgeschlossen
+
+- Alle Funktionen von Version 2 laut Pflichtenheft (1.16) umgesetzt, letzte Programmversion 2.25; lokal und automatisch getestet (`test.html`: 64 Tests).
+- Server-Aufgaben erledigt (Server-Stand 1.11): Regeln `users`, Request-Logs 3 Tage, JSON-Export, Wiederherstellungstest.
+
+### Offen
+- Gerätetest mit einer Klasse (geplant 03.12.2026): QR-Codes ausgedruckt und am Beamer, Durchgang mit 2, 3 und 4 Schülern und als Übung, PDFs auf dem iPad. Danach Version 2 als abgeschlossen markieren.
+
 ## Version 2.25 – 02.12.2026
 
 ### Geändert
