@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.8 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.10 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -97,6 +97,10 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
   <!-- ============ NEUER TEXT ============ -->
   <section id="bereichNeu" hidden>
     <div class="knoepfe" style="margin:0 0 12px"><button class="btn" type="button" id="zurueck">← Zurück zu „Meine Texte“</button></div>
+    <div class="karte" id="bearbeitenKopf" hidden>
+      <h2 id="bearbeitenTitel"></h2>
+      <p class="unter" style="margin:0">Text ersetzen: neues KI-Ergebnis in Schritt 2 einfügen oder den vorhandenen Text ändern, dann „Prüfen“ und speichern. Die Datensatz-ID bleibt gleich – Links und gedruckte QR-Codes gelten weiter. Schüler, die den Text gerade bearbeiten, beginnen nach dem Neuladen von vorn, wenn sich Lücken oder Wörter geändert haben.</p>
+    </div>
 
     <div class="karte">
       <h2><span class="schritt">1</span>Vorlage für die KI</h2>
@@ -145,7 +149,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
   <p class="leer" id="laden">Wird geladen …</p>
 </main>
 
-<footer>Lehrerseite · Version 2.8 · 02.12.2026</footer>
+<footer>Lehrerseite · Version 2.10 · 02.12.2026</footer>
 
 <script src="logik.js"></script>
 <script>
@@ -364,7 +368,8 @@ function listeZeichnen(){
     tr.appendChild(el("td", "nebensache", datumDeutsch(t.updated)));
     var tdAktion = el("td");
     var qr = el("button", "btn klein", "QR-Codes"); qr.type = "button"; qr.disabled = true; qr.title = "folgt in einem späteren Arbeitsschritt";
-    var bearbeiten = el("button", "btn klein", "Bearbeiten"); bearbeiten.type = "button"; bearbeiten.disabled = true; bearbeiten.title = "folgt in einem späteren Arbeitsschritt";
+    var bearbeiten = el("button", "btn klein", "Bearbeiten"); bearbeiten.type = "button";
+    bearbeiten.addEventListener("click", function(){ bearbeitenOeffnen(t.id, bearbeiten); });
     var vorschau = el("a", "btn klein", "Vorschau");
     vorschau.href = "index.html?text=" + encodeURIComponent(t.id) + "&n=1";
     vorschau.target = "_blank";
@@ -418,7 +423,22 @@ L.STUFEN.forEach(function(st, i){
   if (st.luecken === 12) o.selected = true;
   $("nStufe").appendChild(o);
 });
-function stufe(){ return L.STUFEN[Number($("nStufe").value)]; }
+// Stufe aus dem Dropdown; Wert "eigen" = bisherige Lückenzahl eines bearbeiteten Textes (keine der vier Stufen)
+var eigeneStufe = null;
+function stufe(){ return $("nStufe").value === "eigen" ? eigeneStufe : L.STUFEN[Number($("nStufe").value)]; }
+function stufeWaehlen(luecken){
+  var alt = $("nStufe").querySelector('option[value="eigen"]');
+  if (alt) alt.remove();
+  eigeneStufe = null;
+  var i = L.STUFEN.findIndex(function(st){ return st.luecken === luecken; });
+  if (i !== -1){ $("nStufe").value = String(i); return; }
+  // 1 Lücke je 20–25 Wörter (Pflichtenheft A4)
+  eigeneStufe = { luecken: luecken, ziel: Math.round(luecken * 22.5), von: luecken * 20, bis: luecken * 25, seite: "bisherige Lückenzahl" };
+  var o = el("option", null, luecken + " Lücken · ca. " + eigeneStufe.ziel + " Wörter (" + eigeneStufe.von + "–" + eigeneStufe.bis + ") · bisherige Lückenzahl");
+  o.value = "eigen";
+  $("nStufe").appendChild(o);
+  $("nStufe").value = "eigen";
+}
 
 function vorlageAktualisieren(){
   $("nVorlage").value = L.vorlageErstellen({
@@ -502,7 +522,7 @@ $("speichern").addEventListener("click", function(){
   var knopf = $("speichern");
   knopf.disabled = true;
   meldung(box, "", "");
-  api("POST", "/api/collections/texte/records", {
+  var felder = {
     kennung: kennung,
     titel: geprueft.titel,
     fach: $("nFach").value.trim(),
@@ -511,11 +531,15 @@ $("speichern").addEventListener("click", function(){
     schwierigkeit: $("nSchwierigkeit").value,
     luecken: geprueft.luecken.length,
     woerter: geprueft.woerter,
-    importtext: $("nImport").value,
-    besitzer: sitzung.record.id,
-    schule: sitzung.record.schule
-  }).then(function(datensatz){
-    meldung(box, "ok", "„" + geprueft.titel + "“ wurde als " + kennung + " gespeichert.");
+    importtext: $("nImport").value
+  };
+  // Neu: Besitzer und Schule aus dem Konto; Bearbeiten: beide bleiben unverändert (nicht mitsenden)
+  var anfrage = bearbeiteId
+    ? api("PATCH", "/api/collections/texte/records/" + encodeURIComponent(bearbeiteId), felder)
+    : api("POST", "/api/collections/texte/records", Object.assign({ besitzer: sitzung.record.id, schule: sitzung.record.schule }, felder));
+  anfrage.then(function(datensatz){
+    meldung(box, "ok", "„" + geprueft.titel + "“ wurde als " + kennung + (bearbeiteId ? " geändert (gleiche ID, Links gelten weiter)." : " gespeichert."));
+    if (!bearbeiteId){ bearbeiteId = datensatz.id; kopfZeigen(kennung); }
     linksZeigen(datensatz.id);
     texteLaden();
   }).catch(function(err){
@@ -542,12 +566,49 @@ function linksZeigen(id){
   box.hidden = false;
 }
 
-$("neuerText").addEventListener("click", function(){
+/* =====================================================================
+   BAUSTEIN: Formular öffnen – neu oder bearbeiten („Text ersetzen“)
+   ===================================================================== */
+var bearbeiteId = null;   // null = neuer Text; sonst ID des bearbeiteten Datensatzes
+
+function kopfZeigen(kennung){
+  $("bearbeitenTitel").textContent = "Text bearbeiten: " + kennung;
+  $("bearbeitenKopf").hidden = false;
+  $("speichern").textContent = "Änderungen speichern";
+}
+
+function formularOeffnen(d){
+  pruefungVerwerfen();
+  bearbeiteId = d ? d.id : null;
+  $("nFach").value = d ? (d.fach || "") : "BWL";
+  $("nKlasse").value = d ? (d.klasse || "") : "";
+  $("nThema").value = d ? (d.thema || "") : "";
+  $("nSchwierigkeit").value = d && d.schwierigkeit ? d.schwierigkeit : "mittel";
+  stufeWaehlen(d ? d.luecken : 12);
+  $("nImport").value = d ? d.importtext : "";
+  $("nKennung").value = d ? d.kennung : "";
+  $("kopiertHinweis").textContent = "";
+  if (d) kopfZeigen(d.kennung);
+  else { $("bearbeitenKopf").hidden = true; $("speichern").textContent = "In Datenbank speichern"; }
+  vorlageAktualisieren();
   $("bereichTexte").hidden = true;
   $("bereichNeu").hidden = false;
-  vorlageAktualisieren();
   window.scrollTo(0, 0);
-});
+}
+
+function bearbeitenOeffnen(id, knopf){
+  knopf.disabled = true;
+  meldung($("textmeldung"), "", "");
+  api("GET", "/api/collections/texte/records/" + encodeURIComponent(id))
+    .then(formularOeffnen)
+    .catch(function(err){
+      if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
+      meldung($("textmeldung"), "fehler", "Text konnte nicht geladen werden: " + fehlertext(err));
+    })
+    .then(function(){ knopf.disabled = false; });
+}
+
+$("neuerText").addEventListener("click", function(){ formularOeffnen(null); });
 $("zurueck").addEventListener("click", function(){
   $("bereichNeu").hidden = true;
   $("bereichTexte").hidden = false;

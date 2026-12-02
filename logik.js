@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 2.8 – 02.12.2026
+   Version 2.10 – 02.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -55,7 +55,7 @@ function importLesen(roh, erwarteteLuecken){
             puffer += c; i++; continue;
           }
           var wort = abs.slice(i + 1, zu).replace(/\s+/g, " ").trim();
-          if (!wort) fehler.push("Leere Klammer [ ] nach ‚…" + ende(puffer) + "‘.");
+          if (!wort) fehler.push("Leere Klammer [ ] nach ‚…" + ende(puffer) + "‘ – in jede Klammer gehört das gesuchte Lösungswort.");
           else {
             if (puffer) teile.push(puffer);
             puffer = "";
@@ -177,6 +177,7 @@ function vorlageErstellen(a, stufe){
   function wert(x, ersatz){ x = String(x || "").trim(); return x || ersatz; }
   return [
     "Erstelle einen Lückentext für eine kooperative Gruppenaufgabe.",
+    "Dein Text wird von einem Programm eingelesen. Halte dich deshalb genau an die Vorgaben und das Ausgabeformat.",
     "",
     "Fach: " + wert(a.fach, "[Fach eintragen]"),
     "Zielgruppe: " + wert(a.klasse, "[Klasse / Bildungsgang eintragen]"),
@@ -185,8 +186,9 @@ function vorlageErstellen(a, stufe){
     "Grundlage: [optional: Stichpunkte oder Material einfügen]",
     "",
     "Vorgaben:",
-    "- Fließtext mit " + stufe.von + " bis " + stufe.bis + " Wörtern, sachlich korrekt, Sprache passend zur Zielgruppe.",
-    "- Genau " + stufe.luecken + " Lücken. Jede Lücke ist ein einzelnes Fachwort oder ein kurzer Fachbegriff (max. 3 Wörter).",
+    "- Fließtext mit " + stufe.von + " bis " + stufe.bis + " Wörtern, sachlich korrekt, Sprache passend zur Zielgruppe. Nur Sachtext: keine Arbeitsaufträge, keine Anrede der Schüler, keine Hinweise zur Gruppenarbeit.",
+    "- Genau " + stufe.luecken + " Lücken. Schreibe das gesuchte Fachwort jeweils IN die eckigen Klammern, z. B. „Die [GmbH] haftet nur mit ihrem Gesellschaftsvermögen.“ Das Programm macht aus jedem Wort in Klammern selbst eine Lücke. Leere Klammern [ ] sind nicht erlaubt.",
+    "- Jede Lücke ist ein einzelnes Fachwort oder ein kurzer Fachbegriff (max. 3 Wörter).",
     "- Jedes Lösungswort kommt nur einmal als Lücke vor und passt eindeutig nur in genau eine Lücke.",
     "- Keine Lücke darf sich durch die Grammatik verraten (Artikel, Endungen, Groß-/Kleinschreibung beachten).",
     "- Lücken möglichst gleichmäßig über den Text verteilen.",
@@ -198,7 +200,7 @@ function vorlageErstellen(a, stufe){
     "Titel: ...",
     "Lösungswort: ...",
     "Text:",
-    "... Fließtext, Lücken in eckigen Klammern, z. B. Die [GmbH] haftet ...",
+    "... Fließtext, das gesuchte Wort steht in eckigen Klammern, z. B. Die [GmbH] haftet ...",
     "Füllwörter:",
     "Wort1; Wort2; Wort3; Wort4; Wort5; Wort6; Wort7; Wort8"
   ].join("\n");

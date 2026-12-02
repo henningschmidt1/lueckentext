@@ -1,5 +1,25 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.10 – 02.12.2026
+
+### Behoben
+- KI-Vorlage wurde missverstanden (Test mit ChatGPT 02.12.2026: leere Klammern `[]` statt Lösungswörtern, Arbeitsaufträge im Text). Vorlage jetzt eindeutig: gesuchtes Fachwort IN die eckigen Klammern mit Beispiel, leere Klammern verboten, nur Sachtext ohne Arbeitsaufträge, Hinweis „Text wird von einem Programm eingelesen“.
+
+### Geändert
+- Fehlermeldung bei leerer Klammer ergänzt: „in jede Klammer gehört das gesuchte Lösungswort“.
+- `test.html`: 46 Tests.
+
+## Version 2.9 – 02.12.2026
+
+### Neu
+- Lehrerseite „Bearbeiten“ / „Text ersetzen“: lädt den Text in dasselbe Formular wie „Neuer Text“ (Angaben, Importtext, Kennung vorausgefüllt); nach „Prüfen“ speichert „Änderungen speichern“ per PATCH in denselben Datensatz. Die ID bleibt gleich, Links und gedruckte QR-Codes gelten weiter.
+- Hinweis im Formular: Schüler beginnen nach dem Neuladen von vorn, wenn sich Lücken oder Wörter geändert haben.
+- Hat ein Text eine Lückenzahl außerhalb der vier Stufen, erscheint im Dropdown eine zusätzliche Stufe „bisherige Lückenzahl“ (1 Lücke je 20–25 Wörter).
+
+### Geändert
+- Nach dem ersten Speichern eines neuen Textes wechselt das Formular in den Bearbeiten-Modus; erneutes Speichern ändert denselben Datensatz statt einen zweiten anzulegen.
+- Beim Ändern werden `besitzer` und `schule` nicht mitgesendet (bleiben unverändert).
+
 ## Version 2.8 – 02.12.2026
 
 ### Neu

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 2.8 – 02.12.2026 -->
+<!-- Testseite für logik.js – Version 2.10 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -111,6 +111,8 @@ function testen(L){
   var v = L.vorlageErstellen({ fach: "BWL", klasse: "HB5a", thema: "Kaufvertrag", schwierigkeit: "schwer" }, L.STUFEN[3]);
   pruefe("Vorlage: Wortspanne und Lücken", [v.indexOf("450 bis 550 Wörtern") !== -1, v.indexOf("Genau 24 Lücken") !== -1, v.indexOf("Thema: Kaufvertrag") !== -1], [true, true, true]);
   pruefe("Vorlage ohne Angaben: Platzhalter", L.vorlageErstellen({}, L.STUFEN[0]).indexOf("[Thema eintragen]") !== -1, true);
+  pruefe("Vorlage: Wort IN die Klammern, keine leeren Klammern", [v.indexOf("IN die eckigen Klammern") !== -1, v.indexOf("Leere Klammern [ ] sind nicht erlaubt") !== -1], [true, true]);
+  enthaelt("Import: leere Klammer mit Hinweis", L.importLesen(BEISPIEL.replace("[OHG]", "[]"), 8).fehler, "gesuchte Lösungswort");
   pruefe("Kennung gültig", [L.kennungGueltig("bwl-01"), L.kennungGueltig("a"), L.kennungGueltig("BWL-01"), L.kennungGueltig("bwl 01")], [true, false, false, false]);
 }
 
