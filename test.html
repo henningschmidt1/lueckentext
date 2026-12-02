@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 2.17 – 02.12.2026 -->
+<!-- Testseite für logik.js – Version 2.18 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=2.17"></script>
+<script src="logik.js?v=2.18"></script>
 <script>
 (function(){
 "use strict";
@@ -115,6 +115,20 @@ function testen(L){
   pruefe("Wörter zählen (Klammern, Zahlen, Gedankenstrich)", L.woerterZaehlen("Die [GmbH] haftet – mit 25.000 Euro."), 6);
   pruefe("Wortzahl im Importtext", d.woerter, 30);
   pruefe("Stufen", L.STUFEN.map(function(s){ return s.luecken; }), [8, 12, 16, 24]);
+  pruefe("Füllwörter je Stufe", L.STUFEN.map(function(s){ return s.fuell; }), [4, 6, 6, 8]);
+  pruefe("Füllwörter eigene Lückenzahl", [L.fuellwoerterAnzahl(10), L.fuellwoerterAnzahl(20)], [6, 8]);
+  pruefe("Vorlage: Füllwörter der Stufe", [L.vorlageErstellen({}, L.STUFEN[0]).indexOf("Genau 4 Füllwörter") !== -1, L.vorlageErstellen({}, L.STUFEN[1]).indexOf("Genau 6 Füllwörter") !== -1], [true, true]);
+  pruefe("Vorlage: Formatzeile mit passender Anzahl", L.vorlageErstellen({}, L.STUFEN[0]).split("\n").pop(), "Wort1; Wort2; Wort3; Wort4");
+  // Verteilung der Füllwörter reihum
+  function fuellJeRolle(luecken, fuell, n){
+    var daten = { luecken: [], fuell: [] }, i;
+    for (i = 0; i < luecken; i++) daten.luecken.push("L" + i);
+    for (i = 0; i < fuell; i++) daten.fuell.push("F" + i);
+    return L.ROLLEN.slice(0, n).map(function(r){ return L.woerterFuer(daten, n, r).filter(function(w){ return w.charAt(0) === "F"; }).length; });
+  }
+  pruefe("8 Lücken, 4 Füllwörter, 4 Rollen", fuellJeRolle(8, 4, 4), [1, 1, 1, 1]);
+  pruefe("12 Lücken, 6 Füllwörter, 4 Rollen", fuellJeRolle(12, 6, 4), [2, 2, 1, 1]);
+  pruefe("24 Lücken, 8 Füllwörter, 3 Rollen", fuellJeRolle(24, 8, 3), [3, 3, 2]);
   pruefe("Keine Warnung bei Ziel ±10 %", [L.wortzahlWarnung(225, L.STUFEN[1]), L.wortzahlWarnung(275, L.STUFEN[1])], [null, null]);
   pruefe("Warnung über 10 %", L.wortzahlWarnung(280, L.STUFEN[1]) !== null, true);
   pruefe("Warnung unter 10 %", L.wortzahlWarnung(220, L.STUFEN[1]) !== null, true);

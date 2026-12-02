@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 2.17 – 02.12.2026
+   Version 2.18 – 02.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -79,7 +79,7 @@ function importLesen(roh, erwarteteLuecken){
   if (!fuellZeilen) fehler.push("Füllwörter fehlen.");
   else {
     fuell = fuellZeilen.join(" ").split(";").map(function(w){ return w.replace(/\s+/g, " ").trim(); }).filter(Boolean);
-    if (fuell.length < 4) fehler.push("Nur " + fuell.length + " Füllwörter gefunden (mindestens 4, empfohlen 8).");
+    if (fuell.length < 4) fehler.push("Nur " + fuell.length + " Füllwörter gefunden (mindestens 4).");
   }
 
   var gesehen = {};
@@ -157,19 +157,22 @@ function woerterZaehlen(text){
   return String(text).replace(/[\[\]]/g, " ").split(/\s+/).filter(function(t){ return /[0-9A-Za-zÄÖÜäöüß]/.test(t); }).length;
 }
 
+// Anzahl Füllwörter nach Lückenzahl (Entscheidung 02.12.2026): bis 8 Lücken 4, bis 16 Lücken 6, darüber 8.
+// Verteilung reihum, z. B. 6 Füllwörter bei 4 Rollen: 2, 2, 1, 1
+function fuellwoerterAnzahl(luecken){ return luecken <= 8 ? 4 : luecken <= 16 ? 6 : 8; }
+
 // Grundlage: 1 Lücke je 20–25 Wörter, 500 Wörter je DIN-A4-Seite, Wortzahl ±10 % (Pflichtenheft A4)
 var STUFEN = [
   { luecken: 8,  ziel: 170, von: 150, bis: 190, seite: "⅓ DIN-A4-Seite" },
   { luecken: 12, ziel: 250, von: 225, bis: 275, seite: "½ DIN-A4-Seite" },
   { luecken: 16, ziel: 375, von: 340, bis: 410, seite: "¾ DIN-A4-Seite" },
   { luecken: 24, ziel: 500, von: 450, bis: 550, seite: "1 DIN-A4-Seite" }
-];
-var FUELLWOERTER = 8;
+].map(function(st){ st.fuell = fuellwoerterAnzahl(st.luecken); return st; });
 
 // Warnung, wenn die Wortzahl mehr als 10 % vom Zielwert der Stufe abweicht; sonst null
 function wortzahlWarnung(woerter, stufe){
   if (Math.abs(woerter - stufe.ziel) <= stufe.ziel * 0.1) return null;
-  return "Der Text hat " + woerter + " Wörter (Ziel " + stufe.ziel + ", empfohlen " + stufe.von + "–" + stufe.bis + "). Speichern ist trotzdem möglich.";
+  return "Der Text hat " + woerter + " Wörter (Ziel " + stufe.ziel + ", empfohlen " + stufe.von + "–" + stufe.bis + ").";
 }
 
 // Vorlage für die KI (Pflichtenheft Abschnitt 8)
@@ -192,7 +195,7 @@ function vorlageErstellen(a, stufe){
     "- Jedes Lösungswort kommt nur einmal als Lücke vor und passt eindeutig nur in genau eine Lücke.",
     "- Keine Lücke darf sich durch die Grammatik verraten (Artikel, Endungen, Groß-/Kleinschreibung beachten).",
     "- Lücken möglichst gleichmäßig über den Text verteilen.",
-    "- Genau " + FUELLWOERTER + " Füllwörter: Fachbegriffe aus demselben Themenfeld, plausibel, aber in keiner Lücke richtig.",
+    "- Genau " + stufe.fuell + " Füllwörter: Fachbegriffe aus demselben Themenfeld, plausibel, aber in keiner Lücke richtig.",
     "- Ein Lösungswort mit 6 bis 10 Großbuchstaben, ohne Umlaute, passend zum Thema.",
     "",
     "Ausgabe ausschließlich in diesem Format, ohne weitere Erklärungen:",
@@ -202,7 +205,7 @@ function vorlageErstellen(a, stufe){
     "Text:",
     "... Fließtext, das gesuchte Wort steht in eckigen Klammern, z. B. Die [GmbH] haftet ...",
     "Füllwörter:",
-    "Wort1; Wort2; Wort3; Wort4; Wort5; Wort6; Wort7; Wort8"
+    Array.apply(null, Array(stufe.fuell)).map(function(x, i){ return "Wort" + (i + 1); }).join("; ")
   ].join("\n");
 }
 
@@ -241,7 +244,7 @@ window.LueckentextLogik = {
   importLesen: importLesen, rollenIndex: rollenIndex, lueckeGehoert: lueckeGehoert,
   woerterFuer: woerterFuer, loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken,
   auswerten: auswerten, speicherSchluessel: speicherSchluessel, linkParameter: linkParameter,
-  woerterZaehlen: woerterZaehlen, STUFEN: STUFEN, wortzahlWarnung: wortzahlWarnung,
+  woerterZaehlen: woerterZaehlen, STUFEN: STUFEN, fuellwoerterAnzahl: fuellwoerterAnzahl, wortzahlWarnung: wortzahlWarnung,
   vorlageErstellen: vorlageErstellen, kennungGueltig: kennungGueltig, titelErsetzen: titelErsetzen
 };
 })();

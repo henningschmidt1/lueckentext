@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.17 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.18 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -127,7 +127,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
       </div>
       <label for="nStufe">Textlänge und Lücken</label>
       <select id="nStufe" style="max-width:620px"></select>
-      <p class="unter" style="margin:6px 0 0">Empfehlung: 1 Lücke je 20–25 Wörter, 8 Füllwörter. 12 und 24 Lücken lassen sich glatt auf 2, 3 und 4 Schüler verteilen; 8 und 16 auf 2 und 4.</p>
+      <p class="unter" style="margin:6px 0 0">Empfehlung: 1 Lücke je 20–25 Wörter. Füllwörter: 4 bei 8 Lücken, 6 bei 12 und 16 Lücken, 8 bei 24 Lücken. 12 und 24 Lücken lassen sich glatt auf 2, 3 und 4 Schüler verteilen; 8 und 16 auf 2 und 4.</p>
       <label for="nVorlage">Vorlage (wird aus den Angaben erzeugt)</label>
       <textarea id="nVorlage" readonly></textarea>
       <div class="knoepfe"><button class="btn primaer" type="button" id="vorlageKopieren">Vorlage kopieren</button><span id="kopiertHinweis" class="unter" style="margin:0"></span></div>
@@ -193,7 +193,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
 <footer>Lehrerseite · Version <span id="version"></span> · 02.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
-<script src="logik.js?v=2.17"></script>
+<script src="logik.js?v=2.18"></script>
 <script src="qrcodegen-1.8.0.js"></script>
 <script>
 (function(){
@@ -203,7 +203,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.17",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.18",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -465,7 +465,7 @@ $("neuLaden").addEventListener("click", texteLaden);
 var geprueft = null;   // Ergebnis von L.importLesen, solange der eingefügte Text unverändert ist
 
 L.STUFEN.forEach(function(st, i){
-  var o = el("option", null, st.luecken + " Lücken · ca. " + st.ziel + " Wörter (" + st.von + "–" + st.bis + ") · " + st.seite);
+  var o = el("option", null, st.luecken + " Lücken · " + st.fuell + " Füllwörter · ca. " + st.ziel + " Wörter (" + st.von + "–" + st.bis + ") · " + st.seite);
   o.value = i;
   if (st.luecken === 12) o.selected = true;
   $("nStufe").appendChild(o);
@@ -480,8 +480,8 @@ function stufeWaehlen(luecken){
   var i = L.STUFEN.findIndex(function(st){ return st.luecken === luecken; });
   if (i !== -1){ $("nStufe").value = String(i); return; }
   // 1 Lücke je 20–25 Wörter (Pflichtenheft A4)
-  eigeneStufe = { luecken: luecken, ziel: Math.round(luecken * 22.5), von: luecken * 20, bis: luecken * 25, seite: "bisherige Lückenzahl" };
-  var o = el("option", null, luecken + " Lücken · ca. " + eigeneStufe.ziel + " Wörter (" + eigeneStufe.von + "–" + eigeneStufe.bis + ") · bisherige Lückenzahl");
+  eigeneStufe = { luecken: luecken, fuell: L.fuellwoerterAnzahl(luecken), ziel: Math.round(luecken * 22.5), von: luecken * 20, bis: luecken * 25, seite: "bisherige Lückenzahl" };
+  var o = el("option", null, luecken + " Lücken · " + eigeneStufe.fuell + " Füllwörter · ca. " + eigeneStufe.ziel + " Wörter (" + eigeneStufe.von + "–" + eigeneStufe.bis + ") · bisherige Lückenzahl");
   o.value = "eigen";
   $("nStufe").appendChild(o);
   $("nStufe").value = "eigen";
@@ -538,9 +538,11 @@ $("pruefen").addEventListener("click", function(){
   if (!$("nTitel").value.trim()) $("nTitel").value = d.titel;
   meldung($("pruefmeldung"), "ok", "✓ Text in Ordnung: " + d.luecken.length + " Lücken, " + d.fuell.length + " Füllwörter, " +
     d.woerter + " Wörter, Lösungswort " + d.loesungswort + ".");
-  var warnung = L.wortzahlWarnung(d.woerter, st);
-  if (d.fuell.length !== 8) warnung = (warnung ? warnung + " " : "") + "Empfohlen sind 8 Füllwörter (gefunden: " + d.fuell.length + ").";
-  if (warnung) meldung($("pruefwarnung"), "warnung", warnung);
+  var warnungen = [];
+  var wortzahl = L.wortzahlWarnung(d.woerter, st);
+  if (wortzahl) warnungen.push(wortzahl);
+  if (d.fuell.length !== st.fuell) warnungen.push("Für " + st.luecken + " Lücken sind " + st.fuell + " Füllwörter vorgesehen (gefunden: " + d.fuell.length + ").");
+  if (warnungen.length) meldung($("pruefwarnung"), "warnung", warnungen.join(" ") + " Speichern ist trotzdem möglich.");
   vorschauZeigen(d);
   $("karteSpeichern").hidden = false;
 });

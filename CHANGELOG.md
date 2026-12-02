@@ -1,5 +1,13 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.18 – 02.12.2026
+
+### Geändert
+- Anzahl der Füllwörter richtet sich nach der Lückenzahl: 8 Lücken → 4, 12 und 16 Lücken → 6, 24 Lücken → 8 (eigene Lückenzahl: bis 8 → 4, bis 16 → 6, darüber 8). Verteilung weiter reihum (z. B. 6 bei 4 Rollen: 2, 2, 1, 1; 8 bei 3 Rollen: 3, 3, 2).
+  - KI-Vorlage verlangt die passende Zahl (auch die Formatzeile „Wort1; …“ hat die passende Länge); Dropdown „Textlänge und Lücken“ zeigt sie an.
+  - Beim Prüfen Warnung, wenn die Zahl abweicht (Speichern bleibt möglich); Mindestzahl weiter 4.
+- `logik.js`: `fuellwoerterAnzahl()`, `STUFEN[].fuell`; `test.html`: 59 Tests; `logik.js?v=2.18`.
+
 ## Version 2.17 – 02.12.2026
 
 ### Neu
