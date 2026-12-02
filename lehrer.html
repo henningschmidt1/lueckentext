@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.19 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.21 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -157,7 +157,12 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
       <label for="nTitel">Titel (sehen die Schüler, steht auf den QR-Codes)</label>
       <input id="nTitel" maxlength="120" autocomplete="off">
       <p class="unter" style="margin:6px 0 0">Wird beim Speichern auch in die Zeile „Titel:“ des eingefügten Textes übernommen.</p>
-      <div class="knoepfe"><button class="btn primaer" type="button" id="speichern">In Datenbank speichern</button></div>
+      <div class="knoepfe">
+        <button class="btn primaer" type="button" id="speichern">In Datenbank speichern</button>
+        <button class="btn" type="button" id="zurueckUnten">Meine Texte</button>
+        <button class="btn" type="button" id="qrUnten">QR-Codes anzeigen</button>
+      </div>
+      <p class="unter" id="knopfHinweis" style="margin:6px 0 0"></p>
       <div class="meldung" id="speichermeldung" hidden></div>
       <div class="links" id="speicherlinks" hidden></div>
     </div>
@@ -203,7 +208,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.19",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.21",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -601,6 +606,8 @@ $("speichern").addEventListener("click", function(){
     vorschauZeigen(d);
     meldung(box, "ok", "„" + titel + "“ wurde als " + kennung + (bearbeiteId ? " geändert (gleiche ID, Links gelten weiter)." : " gespeichert."));
     if (!bearbeiteId){ bearbeiteId = datensatz.id; kopfZeigen(kennung); }
+    gespeicherterText = { id: datensatz.id, kennung: datensatz.kennung, titel: datensatz.titel, luecken: datensatz.luecken };
+    geaendert = false;
     linksZeigen(datensatz.id);
     texteLaden();
   }).catch(function(err){
@@ -609,7 +616,7 @@ $("speichern").addEventListener("click", function(){
     var feld = err.daten && err.daten.data && err.daten.data.kennung;
     if (err.art === "ungueltig" && feld && feld.code === "validation_not_unique") meldung(box, "fehler", "Die Kennung „" + kennung + "“ ist schon vergeben. Bitte eine andere wählen.");
     else meldung(box, "fehler", "Speichern fehlgeschlagen: " + fehlertext(err));
-  }).then(function(){ knopf.disabled = false; });
+  }).then(knoepfeAktualisieren);
 });
 
 // Adresse der Schülerseite im selben Ordner (lokal: localhost, online: GitHub Pages;
@@ -635,6 +642,26 @@ function linksZeigen(id){
    BAUSTEIN: Formular öffnen – neu oder bearbeiten („Text ersetzen“)
    ===================================================================== */
 var bearbeiteId = null;   // null = neuer Text; sonst ID des bearbeiteten Datensatzes
+var gespeicherterText = null;   // {id, kennung, titel, luecken} des gespeicherten Stands (für „QR-Codes anzeigen“)
+var geaendert = false;          // true = Formular weicht vom gespeicherten Stand ab
+
+// Knöpfe unten: ungespeicherte Änderungen → nur „Speichern“ aktiv; gespeichert → nur „Zurück“ und „QR-Codes“ aktiv
+function knoepfeAktualisieren(){
+  var gespeichert = !!gespeicherterText && !geaendert;
+  $("speichern").disabled = gespeichert;
+  $("zurueckUnten").disabled = !gespeichert;
+  $("qrUnten").disabled = !gespeichert;
+  $("knopfHinweis").textContent = gespeichert ? "" : "„Meine Texte“ und „QR-Codes anzeigen“ sind nach dem Speichern verfügbar.";
+}
+function formularGeaendert(){
+  if (geaendert) return;
+  geaendert = true;
+  knoepfeAktualisieren();
+}
+["nFach", "nKlasse", "nThema", "nSchwierigkeit", "nStufe", "nImport", "nKennung", "nTitel"].forEach(function(id){
+  $(id).addEventListener("input", formularGeaendert);
+  $(id).addEventListener("change", formularGeaendert);
+});
 
 function kopfZeigen(kennung){
   $("bearbeitenTitel").textContent = "Text bearbeiten: " + kennung;
@@ -653,6 +680,9 @@ function formularOeffnen(d){
   $("nImport").value = d ? d.importtext : "";
   $("nKennung").value = d ? d.kennung : "";
   $("nTitel").value = d ? (d.titel || "") : "";
+  gespeicherterText = d ? { id: d.id, kennung: d.kennung, titel: d.titel, luecken: d.luecken } : null;
+  geaendert = !d;
+  knoepfeAktualisieren();
   $("kopiertHinweis").textContent = "";
   if (d) kopfZeigen(d.kennung);
   else { $("bearbeitenKopf").hidden = true; $("speichern").textContent = "In Datenbank speichern"; }
@@ -923,6 +953,7 @@ function qrOeffnen(t){
   $("qrTitel").textContent = "QR-Codes: " + t.titel + " (" + t.kennung + ")";
   qrZeichnen();
   $("bereichTexte").hidden = true;
+  $("bereichNeu").hidden = true;
   $("bereichQR").hidden = false;
   window.scrollTo(0, 0);
 }
@@ -991,11 +1022,14 @@ $("nKennung").addEventListener("input", function(){
 });
 
 $("neuerText").addEventListener("click", function(){ formularOeffnen(null); });
-$("zurueck").addEventListener("click", function(){
+function zurListe(){
   $("bereichNeu").hidden = true;
   $("bereichTexte").hidden = false;
   window.scrollTo(0, 0);
-});
+}
+$("zurueck").addEventListener("click", zurListe);
+$("zurueckUnten").addEventListener("click", zurListe);
+$("qrUnten").addEventListener("click", function(){ qrOeffnen(gespeicherterText); });
 
 start();
 })();

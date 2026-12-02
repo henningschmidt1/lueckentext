@@ -1,5 +1,15 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.21 – 02.12.2026
+
+### Geändert
+- Schritt 4: Knopf „Zurück zu „Meine Texte““ heißt jetzt „Meine Texte“ (Hinweistext angepasst).
+
+## Version 2.20 – 02.12.2026
+
+### Neu
+- „Neuer Text“/„Bearbeiten“, Schritt 4: neben „Speichern“ die Knöpfe „Zurück zu „Meine Texte““ und „QR-Codes anzeigen“. Bei ungespeicherten Änderungen ist nur „Speichern“ aktiv; nach dem Speichern (oder beim Öffnen eines unveränderten Textes) ist „Speichern“ grau und die beiden anderen aktiv. Jede Eingabe im Formular schaltet wieder um.
+
 ## Version 2.19 – 02.12.2026
 
 ### Geändert
