@@ -1,5 +1,18 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.14 – 02.12.2026
+
+### Neu
+- QR-PDF: Code und Beschriftung „Rolle …“ sind anklickbar (PDF-Link) und öffnen den Lückentext für diese Rolle, z. B. wenn die PDF am Rechner geöffnet ist.
+
+## Version 2.13 – 02.12.2026
+
+### Geändert
+- QR-Codes: Knopf „PDF öffnen (neuer Tab)“ statt Druckdialog. Die Lehrerseite erzeugt selbst eine echte PDF (A4, je Gruppe ein gestrichelt umrandeter Block zum Ausschneiden, 4 Gruppen je Seite, Codes 39 mm, Seitenzahl in der Fußzeile) und öffnet sie in einem neuen Tab; dort drucken oder speichern. Wird der Tab blockiert, erscheint ein Link „PDF öffnen“.
+- Eigene, kleine PDF-Erzeugung ohne Bibliothek (Baustein „PDF“ in `lehrer.html`): Rechtecke, Text in Helvetica/Helvetica-Bold (Windows-1252, andere Zeichen als „?“), QR-Code je Rolle einmal als Formular gespeichert und wiederverwendet (PDF für 6 Vierergruppen ca. 41 KB).
+- Bildschirm zeigt nur noch einen Satz Codes als Vorschau; Druck-CSS entfernt.
+- QR-Geometrie (Module, Mittelfeld) in einer gemeinsamen Funktion für Bildschirm und PDF.
+
 ## Version 2.12 – 02.12.2026
 
 ### Behoben

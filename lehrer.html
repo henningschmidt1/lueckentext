@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.12 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.14 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -54,7 +54,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
 @media (max-width:700px){ .nebensache{display:none} main{padding:12px} }
 /* QR-Codes */
 .qrgruppen{display:flex;flex-direction:column;gap:14px}
-.qrgruppe{border:1px solid #ccc;border-radius:10px;padding:10px 12px;background:#fff;break-inside:avoid;page-break-inside:avoid}
+.qrgruppe{border:1px solid #ccc;border-radius:10px;padding:10px 12px;background:#fff}
 .qrgruppe h3{margin:0 0 8px;font-size:15px}
 .qrreihe{display:flex;gap:16px;flex-wrap:wrap}
 .qrfeld{text-align:center;width:170px}
@@ -66,13 +66,6 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
 .qrvoll .qrfeld{width:min(44vh,22vw)}
 .qrvoll .qrfeld .rollenname{font-size:3.2vh}
 .qrvoll .btn{position:absolute;top:12px;right:12px}
-@media print{
-  header,footer,#qrZurueck,#qrSteuerung,main > section:not(#bereichQR),#laden{display:none !important}
-  body{background:#fff}
-  main{max-width:none;padding:0}
-  .qrgruppe{border-color:#999;margin-bottom:6mm}
-  .qrfeld{width:42mm}
-}
 </style>
 </head>
 <body>
@@ -175,14 +168,16 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
       <p class="unter">QR-Codes für die Schülerseite. Alle Gruppen bekommen dieselben Codes; die Gruppennummer steht nur auf dem Ausdruck.</p>
       <div class="reihe">
         <div><label for="qrN">Gruppengröße</label><select id="qrN"><option value="1">1 = Übung (allein)</option><option value="2" selected>2 Schüler (A, B)</option><option value="3">3 Schüler (A–C)</option><option value="4">4 Schüler (A–D)</option></select></div>
-        <div><label for="qrAnzahl">Anzahl Gruppen für den Ausdruck</label><input id="qrAnzahl" type="number" min="1" max="20" value="6"></div>
+        <div><label for="qrAnzahl">Anzahl Gruppen in der PDF</label><input id="qrAnzahl" type="number" min="1" max="20" value="6"></div>
       </div>
       <div class="meldung warnung" id="qrVerteilung" hidden></div>
       <div class="meldung warnung" id="qrLokal" hidden></div>
       <div class="knoepfe">
-        <button class="btn primaer" type="button" id="qrDrucken">Drucken / Als PDF speichern</button>
+        <button class="btn primaer" type="button" id="qrPdf">PDF öffnen (neuer Tab)</button>
         <button class="btn" type="button" id="qrVollbild">Vollbild (Beamer)</button>
       </div>
+      <div class="meldung" id="qrPdfMeldung" hidden></div>
+      <p class="unter" style="margin:8px 0 0">Die PDF enthält je Gruppe einen gestrichelt umrandeten Block zum Ausschneiden (4 Gruppen je A4-Seite). Drucken oder Speichern im PDF-Tab. Am Rechner öffnet ein Klick auf Code oder „Rolle …“ den Lückentext.</p>
       <div class="links" id="qrLinks" style="margin-top:10px;font-size:14px"></div>
     </div>
     <div class="qrgruppen" id="qrAusgabe"></div>
@@ -192,7 +187,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
   <p class="leer" id="laden">Wird geladen …</p>
 </main>
 
-<footer>Lehrerseite · Version 2.12 · 02.12.2026</footer>
+<footer>Lehrerseite · Version 2.14 · 02.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
 <script src="logik.js?v=2.12"></script>
@@ -673,29 +668,147 @@ function svgEl(tag, attr){
   return e;
 }
 
-// Zeichnet einen QR-Code als SVG; zeichen/farbe für das weiße Mittelfeld
-function qrSvg(inhalt, zeichen, farbe){
+// Geometrie eines QR-Codes mit Mittelfeld (gemeinsam für Bildschirm und PDF).
+// Koordinaten in Modulen, Ursprung oben links, einschließlich Ruhezone (rand).
+// balken: dunkle Module zeilenweise zu waagerechten Streifen zusammengefasst [x, y, länge]
+function qrGeometrie(inhalt){
   var code = qrcodegen.QrCode.encodeText(inhalt, qrcodegen.QrCode.Ecc.HIGH);
   var rand = 4, n = code.size, gesamt = n + 2 * rand;
   // Mittelfeld: ungerade Modulzahl, ca. ein Viertel der Kantenlänge (≈ 6 % der Fläche)
   var feld = Math.round(n * 0.24); if (feld % 2 === 0) feld += 1;
   var f0 = (n - feld) / 2, f1 = f0 + feld;
-  var pfad = [];
+  var balken = [];
   for (var y = 0; y < n; y++){
-    for (var x = 0; x < n; x++){
-      if (x >= f0 && x < f1 && y >= f0 && y < f1) continue;
-      if (code.getModule(x, y)) pfad.push("M" + (x + rand) + " " + (y + rand) + "h1v1h-1z");
+    var start = -1;
+    for (var x = 0; x <= n; x++){
+      var dunkel = x < n && code.getModule(x, y) && !(x >= f0 && x < f1 && y >= f0 && y < f1);
+      if (dunkel && start < 0) start = x;
+      if (!dunkel && start >= 0){ balken.push([start + rand, y + rand, x - start]); start = -1; }
     }
   }
-  var svg = svgEl("svg", { viewBox: "0 0 " + gesamt + " " + gesamt, role: "img", "shape-rendering": "crispEdges" });
-  svg.appendChild(svgEl("rect", { x: 0, y: 0, width: gesamt, height: gesamt, fill: "#fff" }));
+  return { gesamt: gesamt, balken: balken, feldX: f0 + rand, feld: feld };
+}
+
+// Zeichnet einen QR-Code als SVG; zeichen/farbe für das weiße Mittelfeld
+function qrSvg(inhalt, zeichen, farbe){
+  var g = qrGeometrie(inhalt);
+  var pfad = g.balken.map(function(b){ return "M" + b[0] + " " + b[1] + "h" + b[2] + "v1h-" + b[2] + "z"; });
+  var svg = svgEl("svg", { viewBox: "0 0 " + g.gesamt + " " + g.gesamt, role: "img", "shape-rendering": "crispEdges" });
+  svg.appendChild(svgEl("rect", { x: 0, y: 0, width: g.gesamt, height: g.gesamt, fill: "#fff" }));
   svg.appendChild(svgEl("path", { d: pfad.join(""), fill: "#000" }));
-  svg.appendChild(svgEl("rect", { x: f0 + rand + 0.6, y: f0 + rand + 0.6, width: feld - 1.2, height: feld - 1.2, rx: 1.5, fill: "#fff", stroke: farbe, "stroke-width": 0.8 }));
-  var t = svgEl("text", { x: rand + n / 2, y: rand + n / 2, "text-anchor": "middle", "dominant-baseline": "central",
-    "font-family": "Arial, Helvetica, sans-serif", "font-weight": "700", "font-size": feld * 0.72, fill: farbe });
+  svg.appendChild(svgEl("rect", { x: g.feldX + 0.6, y: g.feldX + 0.6, width: g.feld - 1.2, height: g.feld - 1.2, rx: 1.5, fill: "#fff", stroke: farbe, "stroke-width": 0.8 }));
+  var t = svgEl("text", { x: g.gesamt / 2, y: g.gesamt / 2, "text-anchor": "middle", "dominant-baseline": "central",
+    "font-family": "Arial, Helvetica, sans-serif", "font-weight": "700", "font-size": g.feld * 0.72, fill: farbe });
   t.textContent = zeichen;
   svg.appendChild(t);
   return svg;
+}
+
+/* =====================================================================
+   BAUSTEIN: PDF (eigene, kleine Erzeugung ohne Bibliothek)
+   Kann nur, was die QR-Seiten brauchen: gefüllte/umrandete Rechtecke,
+   Text in den PDF-Standardschriften Helvetica und Helvetica-Bold
+   (Zeichensatz Windows-1252; andere Zeichen werden „?“),
+   wiederverwendbare Formulare (je QR-Code eines, beliebig oft platziert)
+   und anklickbare Bereiche mit Weblink.
+   Maße in Punkt (1 mm = 2,835 pt), Ursprung oben links.
+   ===================================================================== */
+var PDF_A4 = { b: 595.28, h: 841.89 };
+var CP1252 = { "€":128, "‚":130, "ƒ":131, "„":132, "…":133, "†":134, "‡":135, "ˆ":136, "‰":137, "Š":138, "‹":139, "Œ":140, "Ž":142,
+  "‘":145, "’":146, "“":147, "”":148, "•":149, "–":150, "—":151, "˜":152, "™":153, "š":154, "›":155, "œ":156, "ž":158, "Ÿ":159 };
+
+function pdfZahl(z){ return (Math.round(z * 100) / 100).toString(); }
+function pdfFarbe(hex, art){   // art "rg" = Füllung, "RG" = Linie
+  var w = parseInt(hex.slice(1), 16);
+  return [(w >> 16) & 255, (w >> 8) & 255, w & 255].map(function(c){ return pdfZahl(c / 255); }).join(" ") + " " + art;
+}
+// Text als PDF-Zeichenkette (Windows-1252, nur ASCII in der Datei)
+function pdfString(text){
+  var aus = "(";
+  for (var i = 0; i < text.length; i++){
+    var ch = text.charAt(i), c = text.charCodeAt(i);
+    if (CP1252[ch]) c = CP1252[ch];
+    else if (c > 255 || (c >= 128 && c < 160)) c = 63;   // „?“
+    if (ch === "(" || ch === ")" || ch === "\\") aus += "\\" + ch;
+    else if (c < 32 || c > 126) aus += "\\" + ("00" + c.toString(8)).slice(-3);
+    else aus += ch;
+  }
+  return aus + ")";
+}
+// Textbreite in pt; Arial/Liberation haben dieselben Zeichenbreiten wie Helvetica
+var messKontext = null;
+function pdfTextbreite(text, groesse, fett){
+  if (!messKontext) messKontext = document.createElement("canvas").getContext("2d");
+  messKontext.font = (fett ? "bold " : "") + "100px Helvetica, Arial, \"Liberation Sans\", sans-serif";
+  return messKontext.measureText(text).width / 100 * groesse;
+}
+function pdfKuerzen(text, groesse, fett, max){
+  if (pdfTextbreite(text, groesse, fett) <= max) return text;
+  while (text.length > 1 && pdfTextbreite(text + "…", groesse, fett) > max) text = text.slice(0, -1);
+  return text + "…";
+}
+// Zeichenbefehle; y wird von oben gemessen und hier umgerechnet
+function pdfText(x, yOben, groesse, fett, farbe, text){
+  return "BT /" + (fett ? "F2" : "F1") + " " + pdfZahl(groesse) + " Tf " + pdfFarbe(farbe, "rg") + " " +
+    pdfZahl(x) + " " + pdfZahl(PDF_A4.h - yOben) + " Td " + pdfString(text) + " Tj ET\n";
+}
+function pdfTextMitte(xMitte, yOben, groesse, fett, farbe, text){
+  return pdfText(xMitte - pdfTextbreite(text, groesse, fett) / 2, yOben, groesse, fett, farbe, text);
+}
+function pdfForm(name, xLinks, yOben, groesse, formGroesse){
+  var s = groesse / formGroesse;
+  return "q " + pdfZahl(s) + " 0 0 " + pdfZahl(s) + " " + pdfZahl(xLinks) + " " + pdfZahl(PDF_A4.h - yOben - groesse) + " cm /" + name + " Do Q\n";
+}
+
+// QR-Code als Formular (Koordinaten in Modulen, PDF-Ursprung unten links)
+function pdfQrForm(inhalt, zeichen, farbe){
+  var g = qrGeometrie(inhalt), G = g.gesamt;
+  var z = ["0 g"];
+  g.balken.forEach(function(b){ z.push(b[0] + " " + (G - b[1] - 1) + " " + b[2] + " 1 re"); });
+  z.push("f");
+  var fx = g.feldX + 0.6, fb = g.feld - 1.2;
+  z.push("1 g " + pdfFarbe(farbe, "RG") + " 0.8 w " + pdfZahl(fx) + " " + pdfZahl(G - fx - fb) + " " + pdfZahl(fb) + " " + pdfZahl(fb) + " re B");
+  var gr = g.feld * 0.72;
+  z.push("BT /F2 " + pdfZahl(gr) + " Tf " + pdfFarbe(farbe, "rg") + " " +
+    pdfZahl(G / 2 - pdfTextbreite(zeichen, gr, true) / 2) + " " + pdfZahl(G / 2 - gr * 0.36) + " Td " + pdfString(zeichen) + " Tj ET");
+  return { groesse: G, inhalt: z.join("\n") };
+}
+
+// Setzt die PDF-Datei zusammen.
+// dok = { titel, seiten: [{ befehle, links: [{x, yOben, b, h, url}] }], formen: { Name: {groesse, inhalt} } }
+function pdfBauen(dok){
+  var objekte = [];   // Inhalt je Objekt; Nummer = Index + 1
+  function neu(inhalt){ objekte.push(inhalt); return objekte.length; }
+  function strom(kopf, daten){ return "<< " + kopf + " /Length " + daten.length + " >>\nstream\n" + daten + "\nendstream"; }
+  var katalog = neu(null), seitenNr = neu(null);
+  var f1 = neu("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  var f2 = neu("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  var schriften = "/Font << /F1 " + f1 + " 0 R /F2 " + f2 + " 0 R >>";
+  var formListe = Object.keys(dok.formen).map(function(name){
+    var f = dok.formen[name];
+    return "/" + name + " " + neu(strom("/Type /XObject /Subtype /Form /BBox [0 0 " + f.groesse + " " + f.groesse + "] /Resources << " + schriften + " >>", f.inhalt)) + " 0 R";
+  }).join(" ");
+  var kinder = dok.seiten.map(function(seite){
+    var inhalt = neu(strom("", seite.befehle));
+    var links = seite.links.map(function(l){
+      var rechteck = [l.x, PDF_A4.h - l.yOben - l.h, l.x + l.b, PDF_A4.h - l.yOben].map(pdfZahl).join(" ");
+      return neu("<< /Type /Annot /Subtype /Link /Rect [" + rechteck + "] /Border [0 0 0] /A << /S /URI /URI " + pdfString(l.url) + " >> >>") + " 0 R";
+    });
+    return neu("<< /Type /Page /Parent " + seitenNr + " 0 R /MediaBox [0 0 " + PDF_A4.b + " " + PDF_A4.h + "] /Contents " + inhalt +
+      " 0 R /Resources << " + schriften + " /XObject << " + formListe + " >> >>" + (links.length ? " /Annots [" + links.join(" ") + "]" : "") + " >>");
+  });
+  objekte[katalog - 1] = "<< /Type /Catalog /Pages " + seitenNr + " 0 R >>";
+  objekte[seitenNr - 1] = "<< /Type /Pages /Count " + kinder.length + " /Kids [" + kinder.map(function(k){ return k + " 0 R"; }).join(" ") + "] >>";
+  var info = neu("<< /Title " + pdfString(dok.titel) + " /Producer (Lueckentext Lehrerseite) >>");
+  var datei = "%PDF-1.4\n", lage = [];
+  objekte.forEach(function(o, i){ lage.push(datei.length); datei += (i + 1) + " 0 obj\n" + o + "\nendobj\n"; });
+  var xref = datei.length;
+  datei += "xref\n0 " + (objekte.length + 1) + "\n0000000000 65535 f \n";
+  lage.forEach(function(l){ datei += ("000000000" + l).slice(-10) + " 00000 n \n"; });
+  datei += "trailer\n<< /Size " + (objekte.length + 1) + " /Root " + katalog + " 0 R /Info " + info + " 0 R >>\nstartxref\n" + xref + "\n%%EOF\n";
+  var bytes = new Uint8Array(datei.length);
+  for (var i = 0; i < datei.length; i++) bytes[i] = datei.charCodeAt(i);
+  return bytes;
 }
 
 
@@ -719,7 +832,6 @@ function qrFeld(c){
 
 function qrZeichnen(){
   var n = Number($("qrN").value);
-  var anzahl = Math.min(20, Math.max(1, Math.floor(Number($("qrAnzahl").value)) || 1));
   var codes = qrListe(n);
 
   // Hinweis, wenn die Lücken nicht glatt aufgehen
@@ -743,14 +855,45 @@ function qrZeichnen(){
 
   var aus = $("qrAusgabe");
   aus.textContent = "";
-  for (var g = 1; g <= anzahl; g++){
-    var block = el("div", "qrgruppe");
-    block.appendChild(el("h3", null, (n === 1 ? "Übung" : "Gruppe " + g) + " · " + qrText.titel + " (" + qrText.kennung + ")"));
-    var reihe = el("div", "qrreihe");
-    codes.forEach(function(c){ reihe.appendChild(qrFeld(c)); });
-    block.appendChild(reihe);
-    aus.appendChild(block);
+  var block = el("div", "qrgruppe");
+  block.appendChild(el("h3", null, "Vorschau (je Gruppe ein solcher Satz in der PDF)"));
+  var reihe = el("div", "qrreihe");
+  codes.forEach(function(c){ reihe.appendChild(qrFeld(c)); });
+  block.appendChild(reihe);
+  aus.appendChild(block);
+}
+
+function qrAnzahl(){ return Math.min(20, Math.max(1, Math.floor(Number($("qrAnzahl").value)) || 1)); }
+
+// PDF: je Gruppe ein gestrichelt umrandeter Block (zum Ausschneiden), 4 Blöcke je A4-Seite
+function qrPdf(){
+  var n = Number($("qrN").value), anzahl = qrAnzahl(), codes = qrListe(n);
+  var RAND = 42.5, CODE = 110, ABSTAND = 22, BLOCK = 178, LUECKE = 12;
+  var breite = PDF_A4.b - 2 * RAND, jeSeite = Math.floor((PDF_A4.h - 2 * RAND + LUECKE) / (BLOCK + LUECKE));
+  var formen = {};
+  codes.forEach(function(c, i){ formen["Q" + i] = pdfQrForm(c.url, c.zeichen, ROLLENFARBE[c.zeichen]); });
+  var reiheBreite = codes.length * CODE + (codes.length - 1) * ABSTAND;
+  var seitenZahl = Math.ceil(anzahl / jeSeite), seiten = [];
+  for (var s = 0; s < seitenZahl; s++){
+    var b = "", links = [];
+    for (var k = 0; k < jeSeite && s * jeSeite + k < anzahl; k++){
+      var g = s * jeSeite + k + 1, oben = RAND + k * (BLOCK + LUECKE);
+      b += "0.6 G 0.6 w [4 3] 0 d " + pdfZahl(RAND) + " " + pdfZahl(PDF_A4.h - oben - BLOCK) + " " + pdfZahl(breite) + " " + pdfZahl(BLOCK) + " re S [] 0 d\n";
+      b += pdfText(RAND + 12, oben + 20, 11, true, "#1a1a1a",
+        pdfKuerzen((n === 1 ? "Übung" : "Gruppe " + g) + " · " + qrText.titel + " (" + qrText.kennung + ")", 11, true, breite - 24));
+      var x0 = RAND + (breite - reiheBreite) / 2;
+      codes.forEach(function(c, i){
+        var x = x0 + i * (CODE + ABSTAND);
+        b += pdfForm("Q" + i, x, oben + 30, CODE, formen["Q" + i].groesse);
+        b += pdfTextMitte(x + CODE / 2, oben + 30 + CODE + 18, 12, true, ROLLENFARBE[c.zeichen], c.name);
+        // Code und Beschriftung anklickbar: öffnet den Lückentext (z. B. am Rechner oder Beamer)
+        links.push({ x: x, yOben: oben + 30, b: CODE, h: CODE + 24, url: c.url });
+      });
+    }
+    b += pdfTextMitte(PDF_A4.b / 2, PDF_A4.h - 22, 8, false, "#888888", "Lückentext · " + qrText.kennung + " · Seite " + (s + 1) + " von " + seitenZahl);
+    seiten.push({ befehle: b, links: links });
   }
+  return pdfBauen({ titel: "QR-Codes " + qrText.kennung + (n === 1 ? " Übung" : " " + n + "er-Gruppen"), seiten: seiten, formen: formen });
 }
 
 function qrOeffnen(t){
@@ -791,8 +934,26 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("
 document.addEventListener("fullscreenchange", function(){ if (!document.fullscreenElement && !$("qrVoll").hidden) qrVollbildSchliessen(); });
 
 $("qrN").addEventListener("change", qrZeichnen);
-$("qrAnzahl").addEventListener("input", qrZeichnen);
-$("qrDrucken").addEventListener("click", function(){ window.print(); });
+var pdfAdresse = null;   // Blob-Adresse der zuletzt erzeugten PDF
+$("qrPdf").addEventListener("click", function(){
+  meldung($("qrPdfMeldung"), "", "");
+  var bytes;
+  try { bytes = qrPdf(); }
+  catch (err){
+    console.error("PDF konnte nicht erzeugt werden.", err);
+    meldung($("qrPdfMeldung"), "fehler", "Die PDF konnte nicht erzeugt werden (" + err.message + ").");
+    return;
+  }
+  if (pdfAdresse) URL.revokeObjectURL(pdfAdresse);
+  pdfAdresse = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  if (!window.open(pdfAdresse, "_blank")){
+    // Popup-Sperre: Link zum Anklicken anbieten
+    var box = $("qrPdfMeldung");
+    meldung(box, "warnung", "Der Browser hat den neuen Tab blockiert. ");
+    var a = el("a", null, "PDF öffnen"); a.href = pdfAdresse; a.target = "_blank"; a.rel = "noopener";
+    box.appendChild(a);
+  }
+});
 $("qrZurueckKnopf").addEventListener("click", function(){
   $("bereichQR").hidden = true;
   $("bereichTexte").hidden = false;
