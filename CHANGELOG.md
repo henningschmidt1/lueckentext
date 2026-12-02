@@ -1,5 +1,23 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.11 – 02.12.2026
+
+### Neu
+- Lehrerseite „QR-Codes“ (Knopf in „Meine Texte“ jetzt aktiv): Gruppengröße 1 (Übung) bis 4 wählen, Anzahl Gruppen für den Ausdruck (1–20).
+  - Je Gruppe ein Block „Gruppe n · Titel (Kennung)“ mit 1–4 Codes, beschriftet „Rolle A–D“ in der Rollenfarbe; Übung mit „Ü“ in Grau.
+  - Fehlerkorrektur Stufe H; weißes Mittelfeld mit Rollenbuchstabe, ca. 6 % der Codefläche.
+  - „Drucken / Als PDF speichern“ (Druckansicht zeigt nur die Codes) und „Vollbild (Beamer)“ mit einem Satz Codes, Schließen mit Esc.
+  - Hinweis, wenn die Lücken für die Gruppengröße nicht glatt aufgehen (z. B. „A 3, B 3, C 2“).
+  - Warnung, wenn die Lehrerseite nicht unter GitHub Pages läuft (Codes würden auf localhost zeigen).
+  - Links zu den Codes zum Anklicken/Kopieren.
+- `logik.js`: `linkParameter(id, n, rolle)` für die Schülerlinks (auch für die Testlinks nach dem Speichern genutzt).
+
+### Abhängigkeit
+- `qrcodegen-1.8.0.js`: QR Code generator library 1.8.0 von Project Nayuki (MIT-Lizenz), Tag v1.8.0 von https://github.com/nayuki/QR-Code-generator, Datei `typescript-javascript/qrcodegen.ts` mit tsc 7.0.2 nach JavaScript übersetzt (ohne Kommentare, Lizenztext oben in der Datei), 27,9 KB, nur von `lehrer.html` geladen. Prüfung auf neue Versionen etwa einmal im Jahr oder bei Scanproblemen.
+
+### Geändert
+- `test.html`: 48 Tests.
+
 ## Version 2.10 – 02.12.2026
 
 ### Behoben

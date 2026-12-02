@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.10 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.11 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -52,6 +52,27 @@ tr.warnung td{background:#fdecea;color:var(--fehler);font-size:14px}
 footer{font-size:12px;color:#888;text-align:center;padding:16px}
 [hidden]{display:none !important}
 @media (max-width:700px){ .nebensache{display:none} main{padding:12px} }
+/* QR-Codes */
+.qrgruppen{display:flex;flex-direction:column;gap:14px}
+.qrgruppe{border:1px solid #ccc;border-radius:10px;padding:10px 12px;background:#fff;break-inside:avoid;page-break-inside:avoid}
+.qrgruppe h3{margin:0 0 8px;font-size:15px}
+.qrreihe{display:flex;gap:16px;flex-wrap:wrap}
+.qrfeld{text-align:center;width:170px}
+.qrfeld svg{width:100%;height:auto;display:block}
+.qrfeld .rollenname{font-weight:700;font-size:16px;margin-top:2px}
+.qrvoll{position:fixed;inset:0;background:#fff;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:2vh}
+.qrvoll h2{margin:0;font-size:3.2vh;text-align:center}
+.qrvoll .qrreihe{justify-content:center;gap:3vw;flex-wrap:nowrap}
+.qrvoll .qrfeld{width:min(44vh,22vw)}
+.qrvoll .qrfeld .rollenname{font-size:3.2vh}
+.qrvoll .btn{position:absolute;top:12px;right:12px}
+@media print{
+  header,footer,#qrZurueck,#qrSteuerung,main > section:not(#bereichQR),#laden{display:none !important}
+  body{background:#fff}
+  main{max-width:none;padding:0}
+  .qrgruppe{border-color:#999;margin-bottom:6mm}
+  .qrfeld{width:42mm}
+}
 </style>
 </head>
 <body>
@@ -146,12 +167,35 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
     </div>
   </section>
 
+  <!-- ============ QR-CODES ============ -->
+  <section id="bereichQR" hidden>
+    <div class="knoepfe" style="margin:0 0 12px" id="qrZurueck"><button class="btn" type="button" id="qrZurueckKnopf">← Zurück zu „Meine Texte“</button></div>
+    <div class="karte" id="qrSteuerung">
+      <h2 id="qrTitel"></h2>
+      <p class="unter">QR-Codes für die Schülerseite. Alle Gruppen bekommen dieselben Codes; die Gruppennummer steht nur auf dem Ausdruck.</p>
+      <div class="reihe">
+        <div><label for="qrN">Gruppengröße</label><select id="qrN"><option value="1">1 = Übung (allein)</option><option value="2" selected>2 Schüler (A, B)</option><option value="3">3 Schüler (A–C)</option><option value="4">4 Schüler (A–D)</option></select></div>
+        <div><label for="qrAnzahl">Anzahl Gruppen für den Ausdruck</label><input id="qrAnzahl" type="number" min="1" max="20" value="6"></div>
+      </div>
+      <div class="meldung warnung" id="qrVerteilung" hidden></div>
+      <div class="meldung warnung" id="qrLokal" hidden></div>
+      <div class="knoepfe">
+        <button class="btn primaer" type="button" id="qrDrucken">Drucken / Als PDF speichern</button>
+        <button class="btn" type="button" id="qrVollbild">Vollbild (Beamer)</button>
+      </div>
+      <div class="links" id="qrLinks" style="margin-top:10px;font-size:14px"></div>
+    </div>
+    <div class="qrgruppen" id="qrAusgabe"></div>
+  </section>
+  <div class="qrvoll" id="qrVoll" hidden></div>
+
   <p class="leer" id="laden">Wird geladen …</p>
 </main>
 
-<footer>Lehrerseite · Version 2.10 · 02.12.2026</footer>
+<footer>Lehrerseite · Version 2.11 · 02.12.2026</footer>
 
 <script src="logik.js"></script>
+<script src="qrcodegen-1.8.0.js"></script>
 <script>
 (function(){
 "use strict";
@@ -265,6 +309,7 @@ function anmeldungZeigen(hinweis){
   $("laden").hidden = true;
   $("bereichTexte").hidden = true;
   $("bereichNeu").hidden = true;
+  $("bereichQR").hidden = true;
   $("konto").hidden = true;
   $("bereichAnmeldung").hidden = false;
   meldung($("anmeldemeldung"), "fehler", hinweis || "");
@@ -367,7 +412,8 @@ function listeZeichnen(){
     tr.appendChild(el("td", "zahl nebensache", String(t.luecken)));
     tr.appendChild(el("td", "nebensache", datumDeutsch(t.updated)));
     var tdAktion = el("td");
-    var qr = el("button", "btn klein", "QR-Codes"); qr.type = "button"; qr.disabled = true; qr.title = "folgt in einem späteren Arbeitsschritt";
+    var qr = el("button", "btn klein", "QR-Codes"); qr.type = "button";
+    qr.addEventListener("click", function(){ qrOeffnen(t); });
     var bearbeiten = el("button", "btn klein", "Bearbeiten"); bearbeiten.type = "button";
     bearbeiten.addEventListener("click", function(){ bearbeitenOeffnen(t.id, bearbeiten); });
     var vorschau = el("a", "btn klein", "Vorschau");
@@ -551,14 +597,17 @@ $("speichern").addEventListener("click", function(){
   }).then(function(){ knopf.disabled = false; });
 });
 
+// Adresse der Schülerseite neben dieser Seite (lokal: localhost, online: GitHub Pages)
+function schuelerBasis(){ return location.href.replace(/lehrer\.html.*$/, "index.html"); }
+
 function linksZeigen(id){
-  var basis = location.href.replace(/lehrer\.html.*$/, "index.html");
+  var basis = schuelerBasis();
   var box = $("speicherlinks");
   box.textContent = "";
-  box.appendChild(el("p", "unter", "Links zum Testen (QR-Codes folgen in einem späteren Arbeitsschritt):"));
-  [["Rolle A (2 Schüler)", "&n=2&rolle=A"], ["Rolle B (2 Schüler)", "&n=2&rolle=B"], ["Übung", "&n=1"]].forEach(function(z){
+  box.appendChild(el("p", "unter", "Links zum Testen (QR-Codes über „Meine Texte“ → „QR-Codes“):"));
+  [["Rolle A (2 Schüler)", 2, "A"], ["Rolle B (2 Schüler)", 2, "B"], ["Übung", 1]].forEach(function(z){
     var p = el("p", null, z[0] + ": ");
-    var a = el("a", null, basis + "?text=" + id + z[1]);
+    var a = el("a", null, basis + L.linkParameter(id, z[1], z[2]));
     a.href = a.textContent; a.target = "_blank"; a.rel = "noopener";
     p.appendChild(a);
     box.appendChild(p);
@@ -607,6 +656,146 @@ function bearbeitenOeffnen(id, knopf){
     })
     .then(function(){ knopf.disabled = false; });
 }
+
+/* =====================================================================
+   BAUSTEIN: QR-Codes (Bibliothek qrcodegen 1.8.0, Fehlerkorrektur H)
+   Mittelfeld mit Rollenbuchstabe (Übung: „Ü“ grau), ca. 6 % der Codefläche
+   ===================================================================== */
+var ROLLENFARBE = { A: "#1f5fbf", B: "#2e7d32", C: "#e65100", D: "#6a1b9a", "Ü": "#5f6368" };
+var SVGNS = "http://www.w3.org/2000/svg";
+var qrText = null;   // Datensatz aus der Liste (id, kennung, titel, luecken)
+
+function svgEl(tag, attr){
+  var e = document.createElementNS(SVGNS, tag);
+  Object.keys(attr).forEach(function(k){ e.setAttribute(k, attr[k]); });
+  return e;
+}
+
+// Zeichnet einen QR-Code als SVG; zeichen/farbe für das weiße Mittelfeld
+function qrSvg(inhalt, zeichen, farbe){
+  var code = qrcodegen.QrCode.encodeText(inhalt, qrcodegen.QrCode.Ecc.HIGH);
+  var rand = 4, n = code.size, gesamt = n + 2 * rand;
+  // Mittelfeld: ungerade Modulzahl, ca. ein Viertel der Kantenlänge (≈ 6 % der Fläche)
+  var feld = Math.round(n * 0.24); if (feld % 2 === 0) feld += 1;
+  var f0 = (n - feld) / 2, f1 = f0 + feld;
+  var pfad = [];
+  for (var y = 0; y < n; y++){
+    for (var x = 0; x < n; x++){
+      if (x >= f0 && x < f1 && y >= f0 && y < f1) continue;
+      if (code.getModule(x, y)) pfad.push("M" + (x + rand) + " " + (y + rand) + "h1v1h-1z");
+    }
+  }
+  var svg = svgEl("svg", { viewBox: "0 0 " + gesamt + " " + gesamt, role: "img", "shape-rendering": "crispEdges" });
+  svg.appendChild(svgEl("rect", { x: 0, y: 0, width: gesamt, height: gesamt, fill: "#fff" }));
+  svg.appendChild(svgEl("path", { d: pfad.join(""), fill: "#000" }));
+  svg.appendChild(svgEl("rect", { x: f0 + rand + 0.6, y: f0 + rand + 0.6, width: feld - 1.2, height: feld - 1.2, rx: 1.5, fill: "#fff", stroke: farbe, "stroke-width": 0.8 }));
+  var t = svgEl("text", { x: rand + n / 2, y: rand + n / 2, "text-anchor": "middle", "dominant-baseline": "central",
+    "font-family": "Arial, Helvetica, sans-serif", "font-weight": "700", "font-size": feld * 0.72, fill: farbe });
+  t.textContent = zeichen;
+  svg.appendChild(t);
+  return svg;
+}
+
+
+// Liste der Codes für die gewählte Gruppengröße: [{name, zeichen, url}]
+function qrListe(n){
+  var basis = schuelerBasis();
+  if (n === 1) return [{ name: "Übung", zeichen: "Ü", url: basis + L.linkParameter(qrText.id, 1) }];
+  return L.ROLLEN.slice(0, n).map(function(r){
+    return { name: "Rolle " + r, zeichen: r, url: basis + L.linkParameter(qrText.id, n, r) };
+  });
+}
+
+function qrFeld(c){
+  var box = el("div", "qrfeld");
+  box.appendChild(qrSvg(c.url, c.zeichen, ROLLENFARBE[c.zeichen]));
+  var name = el("div", "rollenname", c.name);
+  name.style.color = ROLLENFARBE[c.zeichen];
+  box.appendChild(name);
+  return box;
+}
+
+function qrZeichnen(){
+  var n = Number($("qrN").value);
+  var anzahl = Math.min(20, Math.max(1, Math.floor(Number($("qrAnzahl").value)) || 1));
+  var codes = qrListe(n);
+
+  // Hinweis, wenn die Lücken nicht glatt aufgehen
+  if (n > 1 && qrText.luecken % n !== 0){
+    var verteilung = L.ROLLEN.slice(0, n).map(function(r){ return r + " " + L.eigeneLuecken(qrText.luecken, n, r); }).join(", ");
+    meldung($("qrVerteilung"), "warnung", qrText.luecken + " Lücken gehen bei " + n + " Schülern nicht glatt auf: " + verteilung + ".");
+  } else meldung($("qrVerteilung"), "", "");
+
+  // Warnung, wenn die Seite nicht unter github.io läuft (Codes zeigen dann auf diesen Rechner)
+  if (!/\.github\.io$/.test(location.hostname))
+    meldung($("qrLokal"), "warnung", "Diese Seite läuft nicht auf GitHub Pages (" + location.host + "). Die Codes zeigen auf diese Adresse und funktionieren auf Schülerhandys nicht. Für den Unterricht die Lehrerseite unter henningschmidt1.github.io öffnen.");
+  else meldung($("qrLokal"), "", "");
+
+  var links = $("qrLinks");
+  links.textContent = "";
+  codes.forEach(function(c){
+    var p = el("p", null, c.name + ": "); p.style.margin = "2px 0";
+    var a = el("a", null, c.url); a.href = c.url; a.target = "_blank"; a.rel = "noopener";
+    p.appendChild(a); links.appendChild(p);
+  });
+
+  var aus = $("qrAusgabe");
+  aus.textContent = "";
+  for (var g = 1; g <= anzahl; g++){
+    var block = el("div", "qrgruppe");
+    block.appendChild(el("h3", null, (n === 1 ? "Übung" : "Gruppe " + g) + " · " + qrText.titel + " (" + qrText.kennung + ")"));
+    var reihe = el("div", "qrreihe");
+    codes.forEach(function(c){ reihe.appendChild(qrFeld(c)); });
+    block.appendChild(reihe);
+    aus.appendChild(block);
+  }
+}
+
+function qrOeffnen(t){
+  if (!window.qrcodegen){ meldung($("textmeldung"), "fehler", "Die Datei qrcodegen-1.8.0.js konnte nicht geladen werden. Bitte die Seite neu laden."); return; }
+  qrText = t;
+  $("qrTitel").textContent = "QR-Codes: " + t.titel + " (" + t.kennung + ")";
+  qrZeichnen();
+  $("bereichTexte").hidden = true;
+  $("bereichQR").hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function qrVollbildSchliessen(){
+  var voll = $("qrVoll");
+  voll.hidden = true;
+  voll.textContent = "";
+  if (document.fullscreenElement && document.exitFullscreen){
+    document.exitFullscreen().catch(function(err){ console.warn("Vollbild konnte nicht beendet werden.", err); });
+  }
+}
+
+$("qrVollbild").addEventListener("click", function(){
+  var voll = $("qrVoll");
+  voll.textContent = "";
+  var zu = el("button", "btn", "Schließen (Esc)"); zu.type = "button";
+  zu.addEventListener("click", qrVollbildSchliessen);
+  voll.appendChild(zu);
+  voll.appendChild(el("h2", null, qrText.titel));
+  var reihe = el("div", "qrreihe");
+  qrListe(Number($("qrN").value)).forEach(function(c){ reihe.appendChild(qrFeld(c)); });
+  voll.appendChild(reihe);
+  voll.hidden = false;
+  if (voll.requestFullscreen){
+    voll.requestFullscreen().catch(function(err){ console.warn("Vollbild nicht möglich – Anzeige im Fenster.", err); });
+  }
+});
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("qrVoll").hidden) qrVollbildSchliessen(); });
+document.addEventListener("fullscreenchange", function(){ if (!document.fullscreenElement && !$("qrVoll").hidden) qrVollbildSchliessen(); });
+
+$("qrN").addEventListener("change", qrZeichnen);
+$("qrAnzahl").addEventListener("input", qrZeichnen);
+$("qrDrucken").addEventListener("click", function(){ window.print(); });
+$("qrZurueckKnopf").addEventListener("click", function(){
+  $("bereichQR").hidden = true;
+  $("bereichTexte").hidden = false;
+  window.scrollTo(0, 0);
+});
 
 $("neuerText").addEventListener("click", function(){ formularOeffnen(null); });
 $("zurueck").addEventListener("click", function(){

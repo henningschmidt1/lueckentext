@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 2.10 – 02.12.2026 -->
+<!-- Testseite für logik.js – Version 2.11 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -100,6 +100,10 @@ function testen(L){
   // Speicherschlüssel: getrennt je Text, Gruppengröße und Rolle
   pruefe("Speicherschlüssel", L.speicherSchluessel("0fvvj0rw2tdt6q5", 3, "B"), "lueckentext:0fvvj0rw2tdt6q5:3:B");
   pruefe("Speicherschlüssel verschieden je Rolle", L.speicherSchluessel("x", 2, "A") !== L.speicherSchluessel("x", 2, "B"), true);
+
+  // Schülerlink für QR-Codes
+  pruefe("Link Gruppe", L.linkParameter("0fvvj0rw2tdt6q5", 3, "C"), "?text=0fvvj0rw2tdt6q5&n=3&rolle=C");
+  pruefe("Link Übung ohne Rolle", L.linkParameter("0fvvj0rw2tdt6q5", 1, "A"), "?text=0fvvj0rw2tdt6q5&n=1");
 
   // Wortzahl, Stufen, Vorlage, Kennung (Lehrerseite)
   pruefe("Wörter zählen (Klammern, Zahlen, Gedankenstrich)", L.woerterZaehlen("Die [GmbH] haftet – mit 25.000 Euro."), 6);

@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 2.10 – 02.12.2026
+   Version 2.11 – 02.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -214,12 +214,21 @@ function kennungGueltig(k){ return /^[a-z0-9-]{2,40}$/.test(String(k)); }
    ===================================================================== */
 function speicherSchluessel(textId, n, rolle){ return "lueckentext:" + textId + ":" + n + ":" + rolle; }
 
+/* =====================================================================
+   BAUSTEIN: Schülerlink (Parameter für index.html, z. B. für QR-Codes)
+   n = 1: Übung ohne Rolle; sonst Rolle A–D passend zur Gruppengröße
+   ===================================================================== */
+function linkParameter(textId, n, rolle){
+  if (n === 1) return "?text=" + encodeURIComponent(textId) + "&n=1";
+  return "?text=" + encodeURIComponent(textId) + "&n=" + n + "&rolle=" + rolle;
+}
+
 window.LueckentextLogik = {
   ROLLEN: ROLLEN,
   norm: norm, mischen: mischen,
   importLesen: importLesen, rollenIndex: rollenIndex, lueckeGehoert: lueckeGehoert,
   woerterFuer: woerterFuer, loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken,
-  auswerten: auswerten, speicherSchluessel: speicherSchluessel,
+  auswerten: auswerten, speicherSchluessel: speicherSchluessel, linkParameter: linkParameter,
   woerterZaehlen: woerterZaehlen, STUFEN: STUFEN, wortzahlWarnung: wortzahlWarnung,
   vorlageErstellen: vorlageErstellen, kennungGueltig: kennungGueltig
 };
