@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.21 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.22 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -153,7 +153,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
       <h2><span class="schritt">4</span>Speichern</h2>
       <label for="nKennung">Kennung (kurzer Name für die Liste, z. B. bwl-02)</label>
       <input id="nKennung" maxlength="80" style="max-width:300px" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <p class="unter" style="margin:6px 0 0">Wird beim Tippen umgewandelt: Kleinbuchstaben, ä → ae, ß → ss, Leerzeichen → Bindestrich; jede Kennung nur einmal.</p>
+      <p class="unter" style="margin:6px 0 0">Wird beim Speichern umgewandelt: Kleinbuchstaben, ä → ae, ß → ss, Leerzeichen → Bindestrich; jede Kennung nur einmal.</p>
       <label for="nTitel">Titel (sehen die Schüler, steht auf den QR-Codes)</label>
       <input id="nTitel" maxlength="120" autocomplete="off">
       <p class="unter" style="margin:6px 0 0">Wird beim Speichern auch in die Zeile „Titel:“ des eingefügten Textes übernommen.</p>
@@ -208,7 +208,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.21",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.22",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -571,8 +571,10 @@ function vorschauZeigen(d){
 $("speichern").addEventListener("click", function(){
   var box = $("speichermeldung");
   if (!geprueft){ meldung(box, "fehler", "Bitte zuerst prüfen."); return; }
-  var kennung = $("nKennung").value.trim();
-  if (!L.kennungGueltig(kennung)){ meldung(box, "fehler", "Kennung ungültig: 2–40 Zeichen, nur Kleinbuchstaben, Ziffern und Bindestrich."); return; }
+  // Kennung erst beim Speichern in gültige Form bringen (klein, ä → ae usw.) und im Feld anzeigen
+  var kennung = L.kennungNormalisieren($("nKennung").value.trim());
+  $("nKennung").value = kennung;
+  if (!L.kennungGueltig(kennung)){ meldung(box, "fehler", "Kennung zu kurz: mindestens 2 Zeichen (Buchstaben, Ziffern oder Bindestrich)."); return; }
   var titel = $("nTitel").value.replace(/\s+/g, " ").trim();
   if (!titel){ meldung(box, "fehler", "Bitte einen Titel eingeben."); return; }
   // Titel in den Importtext schreiben (die Schülerseite liest ihn dort) und erneut prüfen
@@ -1010,15 +1012,6 @@ $("qrZurueckKnopf").addEventListener("click", function(){
   $("bereichQR").hidden = true;
   $("bereichTexte").hidden = false;
   window.scrollTo(0, 0);
-});
-
-// Kennung beim Tippen in gültige Form bringen; Schreibmarke bleibt an der passenden Stelle
-$("nKennung").addEventListener("input", function(){
-  var f = $("nKennung"), alt = f.value, neu = L.kennungNormalisieren(alt);
-  if (neu === alt) return;
-  var marke = L.kennungNormalisieren(alt.slice(0, f.selectionStart || 0)).length;
-  f.value = neu;
-  f.setSelectionRange(marke, marke);
 });
 
 $("neuerText").addEventListener("click", function(){ formularOeffnen(null); });

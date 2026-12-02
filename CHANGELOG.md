@@ -1,5 +1,10 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.22 – 02.12.2026
+
+### Geändert
+- Kennung wird nicht mehr beim Tippen, sondern erst beim Speichern umgewandelt (Großschreibung beim Tippen war verwirrend); das Feld zeigt danach die gespeicherte Form.
+
 ## Version 2.21 – 02.12.2026
 
 ### Geändert
