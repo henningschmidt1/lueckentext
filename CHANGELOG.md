@@ -1,5 +1,21 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 2.8 – 02.12.2026
+
+### Neu
+- Lehrerseite „Neuer Text“ in vier Schritten:
+  1. Vorlage für die KI aus Fach, Klasse, Thema, Schwierigkeitsgrad und Stufe „Textlänge und Lücken“ (8/12/16/24 Lücken), Knopf „Vorlage kopieren“ (bei gesperrter Zwischenablage wird der Text markiert).
+  2. KI-Ergebnis einfügen und „Prüfen“ mit `logik.js` (gleiche Prüfung wie die Schülerseite); falsche Lückenzahl sperrt das Speichern, Abweichung der Wortzahl über 10 % und ≠ 8 Füllwörter nur als Warnung.
+  3. Vorschau mit farbig markierten Lücken (Rollen A/B bei 2 Schülern), Füllwörter und Lösungswort.
+  4. Kennung (Kleinbuchstaben, Ziffern, Bindestrich) und „In Datenbank speichern“; Besitzer und Schule kommen aus dem Lehrerkonto. Danach Testlinks für Rolle A, B und Übung.
+- Meldung, wenn eine Kennung schon vergeben ist.
+- `logik.js`: Wortzählung, Stufen, Wortzahl-Warnung, Vorlage für die KI, Prüfung der Kennung.
+- `test.html`: 44 Tests.
+
+### Geändert
+- Lehrerseite: Fehlerart bei Status 400 heißt jetzt „ungueltig“ und enthält die Einzelheiten des Servers (für Anmeldung und Speichern genutzt).
+- Jede Änderung im Einfügefeld verwirft die letzte Prüfung; Speichern erst nach erneutem „Prüfen“.
+
 ## Version 2.7 – 01.12.2026
 
 ### Geändert

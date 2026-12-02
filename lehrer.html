@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.6 – 01.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.8 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,18 @@ main{max-width:1000px;margin:0 auto;padding:20px}
 .karte h2{margin:0 0 4px;font-size:18px}
 .unter{color:#666;font-size:14px;margin:0 0 12px}
 label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
-input{font:inherit;width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:6px;background:#fff}
+input,select,textarea{font:inherit;width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:6px;background:#fff}
+textarea{min-height:160px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.4}
+textarea[readonly]{background:#fafafa;color:#333}
+.reihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.schritt{display:inline-block;background:var(--haupt);color:#fff;border-radius:50%;width:26px;height:26px;text-align:center;line-height:26px;font-size:14px;margin-right:6px}
+.meldung.warnung{background:#fff8e1;border:1px solid #f9a825;color:#6d4c00}
+.meldung ul{margin:4px 0 0 18px;padding:0}
+.vorschau{border:1px dashed #999;border-radius:8px;padding:12px;background:#fcfcfc;line-height:2}
+.vorschau p{margin:0 0 10px}
+.vl{display:inline-block;border:2px solid;border-radius:6px;padding:0 6px;line-height:1.4;font-weight:600}
+.vl.A{border-color:#1f5fbf;color:#1f5fbf}.vl.B{border-color:#2e7d32;color:#2e7d32}
+.links a{word-break:break-all}
 .knoepfe{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:2px solid var(--haupt);background:#fff;color:var(--haupt);cursor:pointer;text-decoration:none;display:inline-block}
 .btn.primaer{background:var(--haupt);color:#fff}
@@ -71,7 +82,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
       <h2>Meine Texte</h2>
       <p class="unter">Gespeicherte Lückentexte. „Vorschau“ öffnet den Text als Übung in einem neuen Tab.</p>
       <div class="knoepfe" style="margin:0 0 12px">
-        <button class="btn primaer" type="button" disabled title="folgt im nächsten Arbeitsschritt">+ Neuer Text</button>
+        <button class="btn primaer" type="button" id="neuerText">+ Neuer Text</button>
         <input type="search" id="suche" placeholder="Suchen (Kennung, Titel, Fach) …" style="max-width:300px">
         <button class="btn" type="button" id="neuLaden">Aktualisieren</button>
       </div>
@@ -83,14 +94,70 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
     </div>
   </section>
 
+  <!-- ============ NEUER TEXT ============ -->
+  <section id="bereichNeu" hidden>
+    <div class="knoepfe" style="margin:0 0 12px"><button class="btn" type="button" id="zurueck">← Zurück zu „Meine Texte“</button></div>
+
+    <div class="karte">
+      <h2><span class="schritt">1</span>Vorlage für die KI</h2>
+      <p class="unter">Angaben ausfüllen, Vorlage kopieren und in die eigene KI einfügen.</p>
+      <div class="reihe">
+        <div><label for="nFach">Fach</label><input id="nFach" value="BWL" maxlength="60"></div>
+        <div><label for="nKlasse">Klasse / Bildungsgang</label><input id="nKlasse" placeholder="z. B. HB5a" maxlength="60"></div>
+        <div><label for="nThema">Thema</label><input id="nThema" placeholder="z. B. Kaufvertrag" maxlength="200"></div>
+        <div><label for="nSchwierigkeit">Schwierigkeitsgrad</label><select id="nSchwierigkeit"><option>leicht</option><option selected>mittel</option><option>schwer</option></select></div>
+      </div>
+      <label for="nStufe">Textlänge und Lücken</label>
+      <select id="nStufe" style="max-width:620px"></select>
+      <p class="unter" style="margin:6px 0 0">Empfehlung: 1 Lücke je 20–25 Wörter, 8 Füllwörter. 12 und 24 Lücken lassen sich glatt auf 2, 3 und 4 Schüler verteilen; 8 und 16 auf 2 und 4.</p>
+      <label for="nVorlage">Vorlage (wird aus den Angaben erzeugt)</label>
+      <textarea id="nVorlage" readonly></textarea>
+      <div class="knoepfe"><button class="btn primaer" type="button" id="vorlageKopieren">Vorlage kopieren</button><span id="kopiertHinweis" class="unter" style="margin:0"></span></div>
+    </div>
+
+    <div class="karte">
+      <h2><span class="schritt">2</span>Ergebnis der KI einfügen</h2>
+      <p class="unter">Kompletten Text der KI hier einfügen, dann „Prüfen“.</p>
+      <textarea id="nImport" placeholder="Titel: …&#10;Lösungswort: …&#10;Text:&#10;…&#10;Füllwörter:&#10;…"></textarea>
+      <div class="knoepfe"><button class="btn primaer" type="button" id="pruefen">Prüfen</button><button class="btn" type="button" id="leeren">Feld leeren</button></div>
+      <div class="meldung" id="pruefmeldung" hidden></div>
+      <div class="meldung warnung" id="pruefwarnung" hidden></div>
+    </div>
+
+    <div class="karte" id="karteVorschau" hidden>
+      <h2><span class="schritt">3</span>Vorschau</h2>
+      <p class="unter">So sieht der Text aus. Die Farbe zeigt, welche Rolle die Lücke bei 2 Schülern bekommt (A blau, B grün).</p>
+      <div class="vorschau" id="vorschau"></div>
+      <p class="unter" id="vorschauFuell" style="margin-top:8px"></p>
+    </div>
+
+    <div class="karte" id="karteSpeichern" hidden>
+      <h2><span class="schritt">4</span>Speichern</h2>
+      <label for="nKennung">Kennung (kurzer Name für die Liste, z. B. bwl-02)</label>
+      <input id="nKennung" maxlength="40" style="max-width:300px" autocomplete="off">
+      <p class="unter" style="margin:6px 0 0">Nur Kleinbuchstaben, Ziffern und Bindestrich; jede Kennung nur einmal.</p>
+      <div class="knoepfe"><button class="btn primaer" type="button" id="speichern">In Datenbank speichern</button></div>
+      <div class="meldung" id="speichermeldung" hidden></div>
+      <div class="links" id="speicherlinks" hidden></div>
+    </div>
+  </section>
+
   <p class="leer" id="laden">Wird geladen …</p>
 </main>
 
-<footer>Lehrerseite · Version 2.6 · 01.12.2026</footer>
+<footer>Lehrerseite · Version 2.8 · 02.12.2026</footer>
 
+<script src="logik.js"></script>
 <script>
 (function(){
 "use strict";
+
+/* Gemeinsame Logik aus logik.js (Importtext prüfen, Stufen, Vorlage) */
+var L = window.LueckentextLogik;
+if (!L){
+  document.getElementById("laden").textContent = "Die Datei logik.js konnte nicht geladen werden. Bitte die Seite neu laden.";
+  return;
+}
 
 /* =====================================================================
    BAUSTEIN: Einstellungen
@@ -149,7 +216,7 @@ function sitzungBeenden(){
 /* =====================================================================
    BAUSTEIN: PocketBase-Zugriff (REST-API per fetch)
    Fehler werden als Error mit .art geworfen:
-   "anmeldung" (400 beim Login), "abgelaufen" (401), "verboten" (403),
+   "ungueltig" (400: Login falsch bzw. Daten abgelehnt, Einzelheiten in .daten), "abgelaufen" (401), "verboten" (403),
    "unbekannt" (404), "zuviel" (429), "server", "netz"
    ===================================================================== */
 function api(methode, pfad, daten){
@@ -166,8 +233,8 @@ function api(methode, pfad, daten){
     if (antwort.status === 204) return null;
     if (antwort.ok) return antwort.json();
     var fehler = new Error("HTTP " + antwort.status);
-    fehler.art = { 400: "anmeldung", 401: "abgelaufen", 403: "verboten", 404: "unbekannt", 429: "zuviel" }[antwort.status] || "server";
-    throw fehler;
+    fehler.art = { 400: "ungueltig", 401: "abgelaufen", 403: "verboten", 404: "unbekannt", 429: "zuviel" }[antwort.status] || "server";
+    return antwort.json().then(function(daten){ fehler.daten = daten; throw fehler; }, function(){ throw fehler; });
   }, function(){
     clearTimeout(timer);
     var fehler = new Error("keine Verbindung");
@@ -182,6 +249,7 @@ function fehlertext(err){
     case "verboten": return "Keine Berechtigung für diese Aktion.";
     case "unbekannt": return "Eintrag nicht gefunden (vielleicht schon gelöscht).";
     case "abgelaufen": return "Die Anmeldung ist abgelaufen. Bitte erneut anmelden.";
+    case "ungueltig": return "Der Server hat die Daten abgelehnt.";
     default: return "Fehler beim Server (" + (err && err.message) + "). Bitte erneut versuchen.";
   }
 }
@@ -192,6 +260,7 @@ function fehlertext(err){
 function anmeldungZeigen(hinweis){
   $("laden").hidden = true;
   $("bereichTexte").hidden = true;
+  $("bereichNeu").hidden = true;
   $("konto").hidden = true;
   $("bereichAnmeldung").hidden = false;
   meldung($("anmeldemeldung"), "fehler", hinweis || "");
@@ -212,7 +281,7 @@ $("anmeldeformular").addEventListener("submit", function(e){
       angemeldet();
     })
     .catch(function(err){
-      if (err.art === "anmeldung") meldung($("anmeldemeldung"), "fehler", "E-Mail oder Passwort falsch.");
+      if (err.art === "ungueltig") meldung($("anmeldemeldung"), "fehler", "E-Mail oder Passwort falsch.");
       else if (err.art === "zuviel") meldung($("anmeldemeldung"), "fehler", "Zu viele Anmeldeversuche – bitte eine Minute warten.");
       else meldung($("anmeldemeldung"), "fehler", fehlertext(err));
     })
@@ -244,7 +313,7 @@ function start(){
     })
     .catch(function(err){
       sitzungBeenden();
-      anmeldungZeigen(err.art === "abgelaufen" || err.art === "anmeldung" || err.art === "unbekannt" ? "" : fehlertext(err));
+      anmeldungZeigen(err.art === "abgelaufen" || err.art === "ungueltig" || err.art === "unbekannt" ? "" : fehlertext(err));
     });
 }
 
@@ -337,6 +406,153 @@ function loeschAbfrage(tr, t){
 
 $("suche").addEventListener("input", listeZeichnen);
 $("neuLaden").addEventListener("click", texteLaden);
+
+/* =====================================================================
+   BAUSTEIN: Neuer Text (Vorlage, Prüfen, Vorschau, Speichern)
+   ===================================================================== */
+var geprueft = null;   // Ergebnis von L.importLesen, solange der eingefügte Text unverändert ist
+
+L.STUFEN.forEach(function(st, i){
+  var o = el("option", null, st.luecken + " Lücken · ca. " + st.ziel + " Wörter (" + st.von + "–" + st.bis + ") · " + st.seite);
+  o.value = i;
+  if (st.luecken === 12) o.selected = true;
+  $("nStufe").appendChild(o);
+});
+function stufe(){ return L.STUFEN[Number($("nStufe").value)]; }
+
+function vorlageAktualisieren(){
+  $("nVorlage").value = L.vorlageErstellen({
+    fach: $("nFach").value, klasse: $("nKlasse").value, thema: $("nThema").value, schwierigkeit: $("nSchwierigkeit").value
+  }, stufe());
+}
+["nFach", "nKlasse", "nThema", "nSchwierigkeit"].forEach(function(id){ $(id).addEventListener("input", vorlageAktualisieren); });
+$("nStufe").addEventListener("change", function(){ vorlageAktualisieren(); pruefungVerwerfen(); });
+
+$("vorlageKopieren").addEventListener("click", function(){
+  var hinweis = $("kopiertHinweis");
+  function vonHand(){
+    $("nVorlage").focus(); $("nVorlage").select();
+    hinweis.textContent = "Kopieren nicht möglich – Text ist markiert, bitte mit Cmd+C bzw. Strg+C kopieren.";
+  }
+  if (!navigator.clipboard){ vonHand(); return; }
+  navigator.clipboard.writeText($("nVorlage").value).then(function(){
+    hinweis.textContent = "Vorlage kopiert.";
+  }, function(err){
+    console.warn("Zwischenablage nicht verfügbar.", err);
+    vonHand();
+  });
+});
+
+function pruefungVerwerfen(){
+  geprueft = null;
+  ["pruefmeldung", "pruefwarnung", "speichermeldung"].forEach(function(id){ meldung($(id), "", ""); });
+  $("karteVorschau").hidden = true;
+  $("karteSpeichern").hidden = true;
+  $("speicherlinks").hidden = true;
+}
+$("nImport").addEventListener("input", pruefungVerwerfen);
+$("leeren").addEventListener("click", function(){ $("nImport").value = ""; pruefungVerwerfen(); $("nImport").focus(); });
+
+$("pruefen").addEventListener("click", function(){
+  pruefungVerwerfen();
+  var roh = $("nImport").value;
+  if (!roh.trim()){ meldung($("pruefmeldung"), "fehler", "Bitte zuerst den Text der KI einfügen."); return; }
+  var st = stufe();
+  var d = L.importLesen(roh, st.luecken);
+  if (d.fehler.length){
+    var box = $("pruefmeldung");
+    meldung(box, "fehler", "Der Text kann so nicht gespeichert werden:");
+    var ul = el("ul");
+    d.fehler.forEach(function(f){ ul.appendChild(el("li", null, f)); });
+    box.appendChild(ul);
+    return;
+  }
+  geprueft = d;
+  meldung($("pruefmeldung"), "ok", "✓ Text in Ordnung: " + d.luecken.length + " Lücken, " + d.fuell.length + " Füllwörter, " +
+    d.woerter + " Wörter, Lösungswort " + d.loesungswort + ".");
+  var warnung = L.wortzahlWarnung(d.woerter, st);
+  if (d.fuell.length !== 8) warnung = (warnung ? warnung + " " : "") + "Empfohlen sind 8 Füllwörter (gefunden: " + d.fuell.length + ").";
+  if (warnung) meldung($("pruefwarnung"), "warnung", warnung);
+  vorschauZeigen(d);
+  $("karteSpeichern").hidden = false;
+});
+
+function vorschauZeigen(d){
+  var box = $("vorschau");
+  box.textContent = "";
+  box.appendChild(el("b", null, d.titel));
+  d.absaetze.forEach(function(teile){
+    var p = el("p");
+    teile.forEach(function(t){
+      if (typeof t === "string"){ p.appendChild(document.createTextNode(t)); return; }
+      p.appendChild(el("span", "vl " + L.lueckeGehoert(t.luecke, 2), d.luecken[t.luecke]));
+    });
+    box.appendChild(p);
+  });
+  $("vorschauFuell").textContent = "Füllwörter: " + d.fuell.join(" · ") + " — Lösungswort: " + d.loesungswort;
+  $("karteVorschau").hidden = false;
+}
+
+$("speichern").addEventListener("click", function(){
+  var box = $("speichermeldung");
+  if (!geprueft){ meldung(box, "fehler", "Bitte zuerst prüfen."); return; }
+  var kennung = $("nKennung").value.trim();
+  if (!L.kennungGueltig(kennung)){ meldung(box, "fehler", "Kennung ungültig: 2–40 Zeichen, nur Kleinbuchstaben, Ziffern und Bindestrich."); return; }
+  if (!sitzung.record.schule){ meldung(box, "fehler", "Ihrem Konto ist keine Schule zugeordnet. Bitte im PocketBase-Admin nachtragen."); return; }
+  var knopf = $("speichern");
+  knopf.disabled = true;
+  meldung(box, "", "");
+  api("POST", "/api/collections/texte/records", {
+    kennung: kennung,
+    titel: geprueft.titel,
+    fach: $("nFach").value.trim(),
+    klasse: $("nKlasse").value.trim(),
+    thema: $("nThema").value.trim(),
+    schwierigkeit: $("nSchwierigkeit").value,
+    luecken: geprueft.luecken.length,
+    woerter: geprueft.woerter,
+    importtext: $("nImport").value,
+    besitzer: sitzung.record.id,
+    schule: sitzung.record.schule
+  }).then(function(datensatz){
+    meldung(box, "ok", "„" + geprueft.titel + "“ wurde als " + kennung + " gespeichert.");
+    linksZeigen(datensatz.id);
+    texteLaden();
+  }).catch(function(err){
+    $("speicherlinks").hidden = true;
+    if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
+    var feld = err.daten && err.daten.data && err.daten.data.kennung;
+    if (err.art === "ungueltig" && feld && feld.code === "validation_not_unique") meldung(box, "fehler", "Die Kennung „" + kennung + "“ ist schon vergeben. Bitte eine andere wählen.");
+    else meldung(box, "fehler", "Speichern fehlgeschlagen: " + fehlertext(err));
+  }).then(function(){ knopf.disabled = false; });
+});
+
+function linksZeigen(id){
+  var basis = location.href.replace(/lehrer\.html.*$/, "index.html");
+  var box = $("speicherlinks");
+  box.textContent = "";
+  box.appendChild(el("p", "unter", "Links zum Testen (QR-Codes folgen in einem späteren Arbeitsschritt):"));
+  [["Rolle A (2 Schüler)", "&n=2&rolle=A"], ["Rolle B (2 Schüler)", "&n=2&rolle=B"], ["Übung", "&n=1"]].forEach(function(z){
+    var p = el("p", null, z[0] + ": ");
+    var a = el("a", null, basis + "?text=" + id + z[1]);
+    a.href = a.textContent; a.target = "_blank"; a.rel = "noopener";
+    p.appendChild(a);
+    box.appendChild(p);
+  });
+  box.hidden = false;
+}
+
+$("neuerText").addEventListener("click", function(){
+  $("bereichTexte").hidden = true;
+  $("bereichNeu").hidden = false;
+  vorlageAktualisieren();
+  window.scrollTo(0, 0);
+});
+$("zurueck").addEventListener("click", function(){
+  $("bereichNeu").hidden = true;
+  $("bereichTexte").hidden = false;
+  window.scrollTo(0, 0);
+});
 
 start();
 })();

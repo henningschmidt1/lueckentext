@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 2.7 – 01.12.2026 -->
+<!-- Testseite für logik.js – Version 2.8 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -100,6 +100,18 @@ function testen(L){
   // Speicherschlüssel: getrennt je Text, Gruppengröße und Rolle
   pruefe("Speicherschlüssel", L.speicherSchluessel("0fvvj0rw2tdt6q5", 3, "B"), "lueckentext:0fvvj0rw2tdt6q5:3:B");
   pruefe("Speicherschlüssel verschieden je Rolle", L.speicherSchluessel("x", 2, "A") !== L.speicherSchluessel("x", 2, "B"), true);
+
+  // Wortzahl, Stufen, Vorlage, Kennung (Lehrerseite)
+  pruefe("Wörter zählen (Klammern, Zahlen, Gedankenstrich)", L.woerterZaehlen("Die [GmbH] haftet – mit 25.000 Euro."), 6);
+  pruefe("Wortzahl im Importtext", d.woerter, 30);
+  pruefe("Stufen", L.STUFEN.map(function(s){ return s.luecken; }), [8, 12, 16, 24]);
+  pruefe("Keine Warnung bei Ziel ±10 %", [L.wortzahlWarnung(225, L.STUFEN[1]), L.wortzahlWarnung(275, L.STUFEN[1])], [null, null]);
+  pruefe("Warnung über 10 %", L.wortzahlWarnung(280, L.STUFEN[1]) !== null, true);
+  pruefe("Warnung unter 10 %", L.wortzahlWarnung(220, L.STUFEN[1]) !== null, true);
+  var v = L.vorlageErstellen({ fach: "BWL", klasse: "HB5a", thema: "Kaufvertrag", schwierigkeit: "schwer" }, L.STUFEN[3]);
+  pruefe("Vorlage: Wortspanne und Lücken", [v.indexOf("450 bis 550 Wörtern") !== -1, v.indexOf("Genau 24 Lücken") !== -1, v.indexOf("Thema: Kaufvertrag") !== -1], [true, true, true]);
+  pruefe("Vorlage ohne Angaben: Platzhalter", L.vorlageErstellen({}, L.STUFEN[0]).indexOf("[Thema eintragen]") !== -1, true);
+  pruefe("Kennung gültig", [L.kennungGueltig("bwl-01"), L.kennungGueltig("a"), L.kennungGueltig("BWL-01"), L.kennungGueltig("bwl 01")], [true, false, false, false]);
 }
 
 function anzeigen(){

@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 2.7 – 01.12.2026
+   Version 2.8 – 02.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -95,7 +95,8 @@ function importLesen(roh, erwarteteLuecken){
     else gesehen[k] = "F";
   });
 
-  return { fehler: fehler, titel: titel, loesungswort: loesungswort, absaetze: absaetze, luecken: luecken, fuell: fuell };
+  var woerter = textZeilen ? woerterZaehlen(textZeilen.join(" ")) : 0;
+  return { fehler: fehler, titel: titel, loesungswort: loesungswort, absaetze: absaetze, luecken: luecken, fuell: fuell, woerter: woerter };
 }
 
 /* =====================================================================
@@ -148,6 +149,65 @@ function auswerten(loesungen, eingesetzt, n, rolle){
 }
 
 /* =====================================================================
+   BAUSTEIN: Wortzahl und Stufen „Textlänge und Lücken“ (Lehrerseite)
+   Wörter = durch Leerzeichen getrennte Teile mit mindestens einem Buchstaben
+   oder einer Ziffer; Lösungswörter in [Klammern] zählen mit.
+   ===================================================================== */
+function woerterZaehlen(text){
+  return String(text).replace(/[\[\]]/g, " ").split(/\s+/).filter(function(t){ return /[0-9A-Za-zÄÖÜäöüß]/.test(t); }).length;
+}
+
+// Grundlage: 1 Lücke je 20–25 Wörter, 500 Wörter je DIN-A4-Seite, Wortzahl ±10 % (Pflichtenheft A4)
+var STUFEN = [
+  { luecken: 8,  ziel: 170, von: 150, bis: 190, seite: "⅓ DIN-A4-Seite" },
+  { luecken: 12, ziel: 250, von: 225, bis: 275, seite: "½ DIN-A4-Seite" },
+  { luecken: 16, ziel: 375, von: 340, bis: 410, seite: "¾ DIN-A4-Seite" },
+  { luecken: 24, ziel: 500, von: 450, bis: 550, seite: "1 DIN-A4-Seite" }
+];
+var FUELLWOERTER = 8;
+
+// Warnung, wenn die Wortzahl mehr als 10 % vom Zielwert der Stufe abweicht; sonst null
+function wortzahlWarnung(woerter, stufe){
+  if (Math.abs(woerter - stufe.ziel) <= stufe.ziel * 0.1) return null;
+  return "Der Text hat " + woerter + " Wörter (Ziel " + stufe.ziel + ", empfohlen " + stufe.von + "–" + stufe.bis + "). Speichern ist trotzdem möglich.";
+}
+
+// Vorlage für die KI (Pflichtenheft Abschnitt 8)
+function vorlageErstellen(a, stufe){
+  function wert(x, ersatz){ x = String(x || "").trim(); return x || ersatz; }
+  return [
+    "Erstelle einen Lückentext für eine kooperative Gruppenaufgabe.",
+    "",
+    "Fach: " + wert(a.fach, "[Fach eintragen]"),
+    "Zielgruppe: " + wert(a.klasse, "[Klasse / Bildungsgang eintragen]"),
+    "Thema: " + wert(a.thema, "[Thema eintragen]"),
+    "Schwierigkeitsgrad: " + wert(a.schwierigkeit, "mittel"),
+    "Grundlage: [optional: Stichpunkte oder Material einfügen]",
+    "",
+    "Vorgaben:",
+    "- Fließtext mit " + stufe.von + " bis " + stufe.bis + " Wörtern, sachlich korrekt, Sprache passend zur Zielgruppe.",
+    "- Genau " + stufe.luecken + " Lücken. Jede Lücke ist ein einzelnes Fachwort oder ein kurzer Fachbegriff (max. 3 Wörter).",
+    "- Jedes Lösungswort kommt nur einmal als Lücke vor und passt eindeutig nur in genau eine Lücke.",
+    "- Keine Lücke darf sich durch die Grammatik verraten (Artikel, Endungen, Groß-/Kleinschreibung beachten).",
+    "- Lücken möglichst gleichmäßig über den Text verteilen.",
+    "- Genau " + FUELLWOERTER + " Füllwörter: Fachbegriffe aus demselben Themenfeld, plausibel, aber in keiner Lücke richtig.",
+    "- Ein Lösungswort mit 6 bis 10 Großbuchstaben, ohne Umlaute, passend zum Thema.",
+    "",
+    "Ausgabe ausschließlich in diesem Format, ohne weitere Erklärungen:",
+    "",
+    "Titel: ...",
+    "Lösungswort: ...",
+    "Text:",
+    "... Fließtext, Lücken in eckigen Klammern, z. B. Die [GmbH] haftet ...",
+    "Füllwörter:",
+    "Wort1; Wort2; Wort3; Wort4; Wort5; Wort6; Wort7; Wort8"
+  ].join("\n");
+}
+
+// Kennung: Kleinbuchstaben, Ziffern, Bindestrich, 2–40 Zeichen (wie Feld `kennung` in PocketBase)
+function kennungGueltig(k){ return /^[a-z0-9-]{2,40}$/.test(String(k)); }
+
+/* =====================================================================
    BAUSTEIN: Speicherschlüssel (Speichern auf dem Gerät)
    ===================================================================== */
 function speicherSchluessel(textId, n, rolle){ return "lueckentext:" + textId + ":" + n + ":" + rolle; }
@@ -157,6 +217,8 @@ window.LueckentextLogik = {
   norm: norm, mischen: mischen,
   importLesen: importLesen, rollenIndex: rollenIndex, lueckeGehoert: lueckeGehoert,
   woerterFuer: woerterFuer, loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken,
-  auswerten: auswerten, speicherSchluessel: speicherSchluessel
+  auswerten: auswerten, speicherSchluessel: speicherSchluessel,
+  woerterZaehlen: woerterZaehlen, STUFEN: STUFEN, wortzahlWarnung: wortzahlWarnung,
+  vorlageErstellen: vorlageErstellen, kennungGueltig: kennungGueltig
 };
 })();
