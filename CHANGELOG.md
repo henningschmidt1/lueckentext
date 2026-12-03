@@ -8,6 +8,11 @@
 ### Offen
 - Gerätetest mit einer Klasse (geplant 03.12.2026): QR-Codes ausgedruckt und am Beamer, Durchgang mit 2, 3 und 4 Schülern und als Übung, PDFs auf dem iPad. Danach Version 2 als abgeschlossen markieren.
 
+## Version 2.29 – 03.12.2026
+
+### Geändert
+- „Links kopieren“: Überschrift „Lückentext - Titel“; Links öffnen sich in einem neuen Tab (`target="_blank"`, soweit Moodle/Teams das übernehmen); darunter nach einer Leerzeile in kleiner Schrift die Herkunft „(Nachname - Kennung - Programmversion)“, z. B. „(Schmidt - bwl-01 - V2.29)“. Nachname = letztes Wort des Namens im Lehrerkonto.
+
 ## Version 2.28 – 03.12.2026
 
 ### Geändert

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.28 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.29 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -211,7 +211,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.28",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.29",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -896,14 +896,18 @@ function linksTexte(t){
   var zeilen = [1, 2, 3, 4].map(function(n){
     return { name: n === 1 ? "Üben (allein)" : n + " Schüler", codes: qrListe(n, t) };
   });
-  var html = "<p><strong>" + htmlSicher(t.titel) + "</strong></p><ul>" + zeilen.map(function(z){
+  var titel = "Lückentext - " + t.titel;
+  // Herkunft: Nachname der Lehrkraft (letztes Wort des Kontonamens), Kennung, Programmversion
+  var nachname = String((sitzung && sitzung.record && sitzung.record.name) || "").trim().split(/\s+/).pop();
+  var herkunft = "(" + [nachname, t.kennung, "V" + KONFIG.version].filter(Boolean).join(" - ") + ")";
+  var html = "<p><strong>" + htmlSicher(titel) + "</strong></p><ul>" + zeilen.map(function(z){
     return "<li>" + z.name + ": " + z.codes.map(function(c){
-      return '<a href="' + htmlSicher(c.url) + '">' + c.name + "</a>";
+      return '<a href="' + htmlSicher(c.url) + '" target="_blank" rel="noopener">' + c.name + "</a>";
     }).join(" · ") + "</li>";
-  }).join("") + "</ul>";
-  var text = t.titel + "\n" + zeilen.map(function(z){
+  }).join("") + "</ul><p>&nbsp;</p><p><small>" + htmlSicher(herkunft) + "</small></p>";
+  var text = titel + "\n" + zeilen.map(function(z){
     return "\n" + z.name + ":\n" + z.codes.map(function(c){ return "  " + c.name + ": " + c.url; }).join("\n");
-  }).join("\n") + "\n";
+  }).join("\n") + "\n\n" + herkunft + "\n";
   return { html: html, text: text };
 }
 function linksKopieren(t, box){
