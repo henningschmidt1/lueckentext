@@ -8,6 +8,11 @@
 ### Offen
 - Gerätetest mit einer Klasse (geplant 03.12.2026): QR-Codes ausgedruckt und am Beamer, Durchgang mit 2, 3 und 4 Schülern und als Übung, PDFs auf dem iPad. Danach Version 2 als abgeschlossen markieren.
 
+## Version 2.30 – 03.12.2026
+
+### Geändert
+- Schülerseite: Anrede durchgehend „Sie“ (Schüler werden gesiezt): „Sie füllen 4 von 12 Lücken.“, „Ihr Teil des Lösungsworts“, „Setzen Sie das Lösungswort mit Ihrer Gruppe zusammen.“ Übrige Texte waren bereits ohne Anrede formuliert.
+
 ## Version 2.29 – 03.12.2026
 
 ### Geändert
