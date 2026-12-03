@@ -8,6 +8,16 @@
 ### Offen
 - Gerätetest mit einer Klasse (geplant 03.12.2026): QR-Codes ausgedruckt und am Beamer, Durchgang mit 2, 3 und 4 Schülern und als Übung, PDFs auf dem iPad. Danach Version 2 als abgeschlossen markieren.
 
+## Version 2.28 – 03.12.2026
+
+### Geändert
+- Hinweis nach dem Öffnen einer PDF: „Die PDF wird in einem neuen Tab geöffnet. Möchten Sie die Datei speichern, nutzen Sie den folgenden Link: …“
+
+## Version 2.27 – 03.12.2026
+
+### Neu
+- Knopf „Links kopieren“ im Bereich QR-Codes und in Schritt 4 (aktiv nach dem Speichern): legt Titel und alle Schülerlinks (Üben, 2, 3 und 4 Schüler mit Rollen A–D) in die Zwischenablage – als formatierter Text mit anklickbaren Links (für Moodle-Editor und Teams) und als reiner Text mit vollständigen Adressen. Falls der Browser das Kopieren nicht erlaubt, erscheint der Text zum Markieren. Warnung, wenn die Seite nicht auf GitHub Pages läuft.
+
 ## Version 2.26 – 03.12.2026
 
 ### Behoben

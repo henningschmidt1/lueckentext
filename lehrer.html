@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.26 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.28 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -162,6 +162,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
         <button class="btn" type="button" id="zurueckUnten">Meine Texte</button>
         <button class="btn" type="button" id="qrUnten">QR-Codes anzeigen</button>
         <button class="btn" type="button" id="musterPdf">PDF Musterlösung</button>
+        <button class="btn" type="button" id="linksUnten">Links kopieren</button>
       </div>
       <p class="unter" id="knopfHinweis" style="margin:6px 0 0"></p>
       <div class="meldung" id="speichermeldung" hidden></div>
@@ -184,6 +185,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
       <div class="knoepfe">
         <button class="btn primaer" type="button" id="qrPdf">PDF öffnen (neuer Tab)</button>
         <button class="btn" type="button" id="qrVollbild">Vollbild (Beamer)</button>
+        <button class="btn" type="button" id="qrLinksKopieren">Links kopieren (Moodle/Teams)</button>
       </div>
       <div class="meldung" id="qrPdfMeldung" hidden></div>
       <p class="unter" style="margin:8px 0 0">Die PDF enthält je Gruppe einen gestrichelt umrandeten Block zum Ausschneiden (4 Gruppen je A4-Seite). Drucken oder Speichern im PDF-Tab. Am Rechner öffnet ein Klick auf Code oder „Rolle …“ den Lückentext.</p>
@@ -209,7 +211,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.26",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.28",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -655,7 +657,8 @@ function knoepfeAktualisieren(){
   $("zurueckUnten").disabled = !gespeichert;
   $("qrUnten").disabled = !gespeichert;
   $("musterPdf").disabled = !gespeichert;
-  $("knopfHinweis").textContent = gespeichert ? "" : "„Meine Texte“, „QR-Codes anzeigen“ und „PDF Musterlösung“ sind nach dem Speichern verfügbar.";
+  $("linksUnten").disabled = !gespeichert;
+  $("knopfHinweis").textContent = gespeichert ? "" : "„Meine Texte“, „QR-Codes anzeigen“, „PDF Musterlösung“ und „Links kopieren“ sind nach dem Speichern verfügbar.";
 }
 function formularGeaendert(){
   if (geaendert) return;
@@ -873,12 +876,56 @@ function pdfBauen(dok){
 
 
 // Liste der Codes für die gewählte Gruppengröße: [{name, zeichen, url}]
-function qrListe(n){
-  var basis = schuelerBasis();
-  if (n === 1) return [{ name: "Übung", zeichen: "Ü", url: basis + L.linkParameter(qrText.id, 1) }];
+function qrListe(n, t){
+  var basis = schuelerBasis(), id = (t || qrText).id;
+  if (n === 1) return [{ name: "Übung", zeichen: "Ü", url: basis + L.linkParameter(id, 1) }];
   return L.ROLLEN.slice(0, n).map(function(r){
-    return { name: "Rolle " + r, zeichen: r, url: basis + L.linkParameter(qrText.id, n, r) };
+    return { name: "Rolle " + r, zeichen: r, url: basis + L.linkParameter(id, n, r) };
   });
+}
+
+/* =====================================================================
+   BAUSTEIN: Links kopieren (für Moodle, Teams, E-Mail)
+   Legt Titel und alle Schülerlinks (Übung, 2, 3, 4 Schüler) als formatierten
+   Text (HTML mit anklickbaren Links) und als reinen Text in die Zwischenablage.
+   ===================================================================== */
+function htmlSicher(text){
+  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function linksTexte(t){
+  var zeilen = [1, 2, 3, 4].map(function(n){
+    return { name: n === 1 ? "Üben (allein)" : n + " Schüler", codes: qrListe(n, t) };
+  });
+  var html = "<p><strong>" + htmlSicher(t.titel) + "</strong></p><ul>" + zeilen.map(function(z){
+    return "<li>" + z.name + ": " + z.codes.map(function(c){
+      return '<a href="' + htmlSicher(c.url) + '">' + c.name + "</a>";
+    }).join(" · ") + "</li>";
+  }).join("") + "</ul>";
+  var text = t.titel + "\n" + zeilen.map(function(z){
+    return "\n" + z.name + ":\n" + z.codes.map(function(c){ return "  " + c.name + ": " + c.url; }).join("\n");
+  }).join("\n") + "\n";
+  return { html: html, text: text };
+}
+function linksKopieren(t, box){
+  var inhalt = linksTexte(t);
+  var hinweis = /\.github\.io$/.test(location.hostname) ? "" : " Achtung: Die Seite läuft nicht auf GitHub Pages – die Links zeigen auf " + location.host + " und funktionieren für Schüler nicht.";
+  function geklappt(art){ meldung(box, hinweis ? "warnung" : "ok", "Links für „" + t.titel + "“ kopiert (" + art + "). In Moodle oder Teams mit Cmd + V bzw. Strg + V einfügen." + hinweis); }
+  function vonHand(err){
+    console.error("Kopieren in die Zwischenablage nicht möglich.", err);
+    meldung(box, "warnung", "Kopieren nicht möglich. Bitte den Text markieren und kopieren:");
+    var feld = el("textarea"); feld.value = inhalt.text; feld.rows = 8; feld.style.width = "100%"; feld.readOnly = true;
+    box.appendChild(feld); feld.focus(); feld.select();
+  }
+  if (navigator.clipboard && window.ClipboardItem){
+    navigator.clipboard.write([new ClipboardItem({
+      "text/html": new Blob([inhalt.html], { type: "text/html" }),
+      "text/plain": new Blob([inhalt.text], { type: "text/plain" })
+    })]).then(function(){ geklappt("mit anklickbaren Links"); }, function(){
+      navigator.clipboard.writeText(inhalt.text).then(function(){ geklappt("als Text"); }, vonHand);
+    });
+  } else if (navigator.clipboard){
+    navigator.clipboard.writeText(inhalt.text).then(function(){ geklappt("als Text"); }, vonHand);
+  } else vonHand(new Error("Zwischenablage nicht verfügbar"));
 }
 
 function qrFeld(c){
@@ -1016,7 +1063,7 @@ function pdfOeffnen(erzeugen, box, dateiname){
   }
   if (pdfAdresse) URL.revokeObjectURL(pdfAdresse);
   pdfAdresse = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-  if (window.open(pdfAdresse, "_blank")) meldung(box, "ok", "PDF im neuen Tab geöffnet. Zum Speichern mit diesem Namen: ");
+  if (window.open(pdfAdresse, "_blank")) meldung(box, "ok", "Die PDF wird in einem neuen Tab geöffnet. Möchten Sie die Datei speichern, nutzen Sie den folgenden Link: ");
   else {
     // Popup-Sperre: Link zum Anklicken anbieten
     meldung(box, "warnung", "Der Browser hat den neuen Tab blockiert. ");
@@ -1027,6 +1074,8 @@ function pdfOeffnen(erzeugen, box, dateiname){
   var laden = el("a", null, dateiname); laden.href = pdfAdresse; laden.download = dateiname;
   box.appendChild(laden);
 }
+$("qrLinksKopieren").addEventListener("click", function(){ linksKopieren(qrText, $("qrPdfMeldung")); });
+$("linksUnten").addEventListener("click", function(){ linksKopieren(gespeicherterText, $("speichermeldung")); });
 $("qrPdf").addEventListener("click", function(){
   var n = Number($("qrN").value);
   pdfOeffnen(qrPdf, $("qrPdfMeldung"), pdfDateiname(["Lückentext QR-Codes " + (n === 1 ? "Übung" : n + " Schüler"), qrText.titel]));
