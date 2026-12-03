@@ -8,6 +8,16 @@
 ### Offen
 - Gerätetest mit einer Klasse (geplant 03.12.2026): QR-Codes ausgedruckt und am Beamer, Durchgang mit 2, 3 und 4 Schülern und als Übung, PDFs auf dem iPad. Danach Version 2 als abgeschlossen markieren.
 
+## Version 2.32 – 03.12.2026
+
+### Geändert
+- Lehrerseite, QR-Codes: Nach „PDF öffnen“ wird die PDF bei Änderung von Gruppengröße oder Anzahl Gruppen im Hintergrund neu erzeugt (ohne neuen Tab); der Speicher-Link zeigt sofort auf die neue PDF und trägt den passenden Namen. Der bereits geöffnete Tab zeigt weiter die frühere PDF. Beim Wechsel zu einem anderen Text wird die Meldung entfernt.
+
+## Version 2.31 – 03.12.2026
+
+### Behoben
+- Lehrerseite, QR-Codes: Der Speicher-Link der PDF blieb nach Änderung von Gruppengröße oder Anzahl Gruppen stehen und verwies auf die vorher erzeugte PDF (z. B. „3 Schüler“ statt „4 Schüler“). Die Meldung mit dem Link wird jetzt bei jeder Änderung entfernt; nach „PDF öffnen“ erscheint der passende Link.
+
 ## Version 2.30 – 03.12.2026
 
 ### Geändert

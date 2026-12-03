@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.29 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.32 – 03.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -211,7 +211,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.29",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.32",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -1010,6 +1010,7 @@ function qrPdf(){
 function qrOeffnen(t){
   if (!window.qrcodegen){ meldung($("textmeldung"), "fehler", "Die Datei qrcodegen-1.8.0.js konnte nicht geladen werden. Bitte die Seite neu laden."); return; }
   qrText = t;
+  meldung($("qrPdfMeldung"), "", "");   // Link einer PDF zu einem anderen Text entfernen
   $("qrTitel").textContent = "QR-Codes: " + t.titel + " (" + t.kennung + ")";
   qrZeichnen();
   $("bereichTexte").hidden = true;
@@ -1045,7 +1046,8 @@ $("qrVollbild").addEventListener("click", function(){
 document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("qrVoll").hidden) qrVollbildSchliessen(); });
 document.addEventListener("fullscreenchange", function(){ if (!document.fullscreenElement && !$("qrVoll").hidden) qrVollbildSchliessen(); });
 
-$("qrN").addEventListener("change", qrZeichnen);
+$("qrN").addEventListener("change", function(){ qrZeichnen(); qrPdfLinkAktualisieren(); });
+$("qrAnzahl").addEventListener("input", qrPdfLinkAktualisieren);
 // Dateiname aus Teilen: im Dateisystem verbotene Zeichen entfernen, Länge begrenzen
 function pdfDateiname(teile){
   var name = teile.filter(Boolean).join(" - ").replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim();
@@ -1056,17 +1058,22 @@ function pdfDateiname(teile){
 // Im Tab vergibt der Browser beim Speichern einen zufälligen Namen (Blob-Adresse);
 // deshalb zusätzlich ein Link, der die PDF mit lesbarem Dateinamen herunterlädt.
 var pdfAdresse = null;   // Blob-Adresse der zuletzt erzeugten PDF
-function pdfOeffnen(erzeugen, box, dateiname){
-  meldung(box, "", "");
+// Erzeugt die PDF und legt sie unter einer neuen Blob-Adresse ab; false bei Fehler (Meldung in box).
+function pdfErzeugen(erzeugen, box){
   var bytes;
   try { bytes = erzeugen(); }
   catch (err){
     console.error("PDF konnte nicht erzeugt werden.", err);
     meldung(box, "fehler", "Die PDF konnte nicht erzeugt werden (" + err.message + ").");
-    return;
+    return false;
   }
   if (pdfAdresse) URL.revokeObjectURL(pdfAdresse);
   pdfAdresse = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  return true;
+}
+function pdfOeffnen(erzeugen, box, dateiname){
+  meldung(box, "", "");
+  if (!pdfErzeugen(erzeugen, box)) return;
   if (window.open(pdfAdresse, "_blank")) meldung(box, "ok", "Die PDF wird in einem neuen Tab geöffnet. Möchten Sie die Datei speichern, nutzen Sie den folgenden Link: ");
   else {
     // Popup-Sperre: Link zum Anklicken anbieten
@@ -1078,12 +1085,27 @@ function pdfOeffnen(erzeugen, box, dateiname){
   var laden = el("a", null, dateiname); laden.href = pdfAdresse; laden.download = dateiname;
   box.appendChild(laden);
 }
+function qrPdfDateiname(){
+  var n = Number($("qrN").value);
+  return pdfDateiname(["Lückentext QR-Codes " + (n === 1 ? "Übung" : n + " Schüler"), qrText.titel]);
+}
+// Wurde für diesen Text schon eine QR-PDF geöffnet, wird sie nach Änderung von
+// Gruppengröße oder Anzahl im Hintergrund neu erzeugt (ohne neuen Tab) und der
+// Speicher-Link zeigt auf die neue PDF. Der bereits geöffnete Tab bleibt unverändert.
+function qrPdfLinkAktualisieren(){
+  var box = $("qrPdfMeldung");
+  var links = box.hidden ? [] : box.querySelectorAll("a");
+  if (!links.length) return;
+  if (!pdfErzeugen(qrPdf, box)) return;
+  var name = qrPdfDateiname();
+  Array.prototype.forEach.call(links, function(a){
+    a.href = pdfAdresse;
+    if (a.hasAttribute("download")){ a.download = name; a.textContent = name; }
+  });
+}
 $("qrLinksKopieren").addEventListener("click", function(){ linksKopieren(qrText, $("qrPdfMeldung")); });
 $("linksUnten").addEventListener("click", function(){ linksKopieren(gespeicherterText, $("speichermeldung")); });
-$("qrPdf").addEventListener("click", function(){
-  var n = Number($("qrN").value);
-  pdfOeffnen(qrPdf, $("qrPdfMeldung"), pdfDateiname(["Lückentext QR-Codes " + (n === 1 ? "Übung" : n + " Schüler"), qrText.titel]));
-});
+$("qrPdf").addEventListener("click", function(){ pdfOeffnen(qrPdf, $("qrPdfMeldung"), qrPdfDateiname()); });
 
 /* =====================================================================
    BAUSTEIN: PDF Musterlösung
