@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 2.25 – 02.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 2.26 – 02.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -209,7 +209,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "2.25",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "2.26",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -995,9 +995,17 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("
 document.addEventListener("fullscreenchange", function(){ if (!document.fullscreenElement && !$("qrVoll").hidden) qrVollbildSchliessen(); });
 
 $("qrN").addEventListener("change", qrZeichnen);
-// Erzeugt eine PDF und öffnet sie in einem neuen Tab; Fehler und Popup-Sperre in box
+// Dateiname aus Teilen: im Dateisystem verbotene Zeichen entfernen, Länge begrenzen
+function pdfDateiname(teile){
+  var name = teile.filter(Boolean).join(" - ").replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim();
+  return (name.length > 100 ? name.slice(0, 100).trim() : name) + ".pdf";
+}
+
+// Erzeugt eine PDF und öffnet sie in einem neuen Tab; Fehler und Popup-Sperre in box.
+// Im Tab vergibt der Browser beim Speichern einen zufälligen Namen (Blob-Adresse);
+// deshalb zusätzlich ein Link, der die PDF mit lesbarem Dateinamen herunterlädt.
 var pdfAdresse = null;   // Blob-Adresse der zuletzt erzeugten PDF
-function pdfOeffnen(erzeugen, box){
+function pdfOeffnen(erzeugen, box, dateiname){
   meldung(box, "", "");
   var bytes;
   try { bytes = erzeugen(); }
@@ -1008,14 +1016,21 @@ function pdfOeffnen(erzeugen, box){
   }
   if (pdfAdresse) URL.revokeObjectURL(pdfAdresse);
   pdfAdresse = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-  if (!window.open(pdfAdresse, "_blank")){
+  if (window.open(pdfAdresse, "_blank")) meldung(box, "ok", "PDF im neuen Tab geöffnet. Zum Speichern mit diesem Namen: ");
+  else {
     // Popup-Sperre: Link zum Anklicken anbieten
     meldung(box, "warnung", "Der Browser hat den neuen Tab blockiert. ");
     var a = el("a", null, "PDF öffnen"); a.href = pdfAdresse; a.target = "_blank"; a.rel = "noopener";
     box.appendChild(a);
+    box.appendChild(document.createTextNode(" · Speichern: "));
   }
+  var laden = el("a", null, dateiname); laden.href = pdfAdresse; laden.download = dateiname;
+  box.appendChild(laden);
 }
-$("qrPdf").addEventListener("click", function(){ pdfOeffnen(qrPdf, $("qrPdfMeldung")); });
+$("qrPdf").addEventListener("click", function(){
+  var n = Number($("qrN").value);
+  pdfOeffnen(qrPdf, $("qrPdfMeldung"), pdfDateiname(["Lückentext QR-Codes " + (n === 1 ? "Übung" : n + " Schüler"), qrText.titel]));
+});
 
 /* =====================================================================
    BAUSTEIN: PDF Musterlösung
@@ -1099,7 +1114,9 @@ function musterPdf(){
     formen: {}
   });
 }
-$("musterPdf").addEventListener("click", function(){ pdfOeffnen(musterPdf, $("speichermeldung")); });
+$("musterPdf").addEventListener("click", function(){
+  pdfOeffnen(musterPdf, $("speichermeldung"), pdfDateiname(["Lückentext Musterlösung", gespeicherterText.titel]));
+});
 $("qrZurueckKnopf").addEventListener("click", function(){
   $("bereichQR").hidden = true;
   $("bereichTexte").hidden = false;

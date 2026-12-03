@@ -8,6 +8,11 @@
 ### Offen
 - Gerätetest mit einer Klasse (geplant 03.12.2026): QR-Codes ausgedruckt und am Beamer, Durchgang mit 2, 3 und 4 Schülern und als Übung, PDFs auf dem iPad. Danach Version 2 als abgeschlossen markieren.
 
+## Version 2.26 – 03.12.2026
+
+### Behoben
+- PDFs bekamen beim Speichern aus dem Browser-Tab einen zufälligen Namen (z. B. `afff2035-…`), weil sie über eine Blob-Adresse geöffnet werden; der Tab kann keinen Dateinamen festlegen. Nach „PDF öffnen“ bzw. „PDF Musterlösung“ erscheint jetzt zusätzlich ein Link mit lesbarem Dateinamen, der die PDF direkt so speichert, z. B. „Lückentext QR-Codes 2 Schüler - Rechtsformen der Unternehmen.pdf“, „Lückentext QR-Codes Übung - ….pdf“, „Lückentext Musterlösung - ….pdf“ (verbotene Zeichen entfernt, höchstens 100 Zeichen).
+
 ## Version 2.25 – 02.12.2026
 
 ### Geändert
