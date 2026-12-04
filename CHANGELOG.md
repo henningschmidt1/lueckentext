@@ -12,6 +12,7 @@ Beginn Version 3 (Echtzeit in der Gruppe). Noch keine sichtbare Änderung für S
 ### Geändert
 - `linkParameter` mit optionaler Gruppennummer (`&g=…`); ohne Gruppennummer unverändert.
 - `index.html`, `lehrer.html`, `test.html`: `logik.js?v=3.1` (Zwischenspeicher).
+- Versionsnummer in Fußzeile und Kopfkommentar von `index.html` und `lehrer.html` auf 3.1 (im ersten Commit zu 3.1 vergessen); erscheint auch in der QR-PDF und bei „Links kopieren“.
 
 ## Version 2 – abgeschlossen 03.12.2026
 
