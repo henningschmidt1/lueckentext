@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 2.19 – 02.12.2026
+   Version 3.1 – 04.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -241,12 +241,89 @@ function kennungNormalisieren(text){
 function speicherSchluessel(textId, n, rolle){ return "lueckentext:" + textId + ":" + n + ":" + rolle; }
 
 /* =====================================================================
-   BAUSTEIN: Schülerlink (Parameter für index.html, z. B. für QR-Codes)
-   n = 1: Übung ohne Rolle; sonst Rolle A–D passend zur Gruppengröße
+   BAUSTEIN: Schülerlink (Parameter für index.html bzw. gruppe.html)
+   n = 1: Übung ohne Rolle; sonst Rolle A–D passend zur Gruppengröße.
+   g (optional, ab 3.1): Gruppennummer für die Echtzeit-Seite gruppe.html
    ===================================================================== */
-function linkParameter(textId, n, rolle){
+function linkParameter(textId, n, rolle, g){
   if (n === 1) return "?text=" + encodeURIComponent(textId) + "&n=1";
-  return "?text=" + encodeURIComponent(textId) + "&n=" + n + "&rolle=" + rolle;
+  return "?text=" + encodeURIComponent(textId) + "&n=" + n + (g ? "&g=" + g : "") + "&rolle=" + rolle;
+}
+
+/* =====================================================================
+   BAUSTEIN: Echtzeit in der Gruppe (Version 3, gruppe.html)
+   Eine Eingabe aus PocketBase (Sammlung `eingaben`) hat die Felder
+   id, feld (Lückennummer als Text), wert (Wort), rolle (A–D).
+   Belegung = Liste je Lücke: null oder { id, wert, rolle }.
+   Gruppenstatus: "" = offen, "geloest", "aufgeloest" (Lösung angezeigt).
+   ===================================================================== */
+var GRUPPEN_MAX = 35, VERSUCHE_MAX = 3;
+
+// Adresse ?text=<ID>&n=2..4&g=1..35&rolle=A..D prüfen (suche = location.search)
+function gruppenAdresse(suche){
+  var q = new URLSearchParams(suche || "");
+  var text = (q.get("text") || "").trim();
+  var n = parseInt(q.get("n") || "", 10);
+  var g = parseInt(q.get("g") || "", 10);
+  var rolle = (q.get("rolle") || "").trim().toUpperCase();
+  var fehler = [];
+  if (!/^[a-z0-9]{15}$/.test(text)) fehler.push("Die Text-ID in der Adresse fehlt oder ist ungültig. Bitte den QR-Code erneut scannen.");
+  if (!(n >= 2 && n <= 4)) fehler.push("Die Gruppengröße fehlt oder ist ungültig (möglich: 2 bis 4).");
+  if (!(g >= 1 && g <= GRUPPEN_MAX)) fehler.push("Die Gruppennummer fehlt oder ist ungültig (möglich: 1 bis " + GRUPPEN_MAX + ").");
+  if (n >= 2 && n <= 4 && ROLLEN.slice(0, n).indexOf(rolle) === -1) fehler.push("Die Rolle fehlt oder passt nicht zur Gruppengröße (möglich: " + ROLLEN.slice(0, n).join(", ") + ").");
+  return { text: text, n: n, g: g, rolle: rolle, fehler: fehler };
+}
+
+// Eingaben der Gruppe in die Belegung je Lücke umwandeln; ungültige Lückennummern werden ignoriert
+function belegungAusEingaben(eingaben, anzahl){
+  var belegung = [];
+  for (var i = 0; i < anzahl; i++) belegung.push(null);
+  (eingaben || []).forEach(function(e){
+    var i = /^[0-9]+$/.test(String(e.feld)) ? Number(e.feld) : -1;
+    if (i >= 0 && i < anzahl) belegung[i] = { id: e.id, wert: e.wert, rolle: e.rolle };
+  });
+  return belegung;
+}
+
+// Wie wird eine Lücke angezeigt?
+// "leer" | "eigen" (eigenes Wort) | "fremd" (Wort einer anderen Rolle, nach dem Aufdecken)
+// | "gesperrt" (von einer anderen Rolle belegt, vor dem Aufdecken: nur Rollenbuchstabe, kein Wort)
+function lueckeAnzeige(eintrag, meineRolle, aufgedeckt){
+  if (!eintrag) return { art: "leer", text: "", rolle: null };
+  if (eintrag.rolle === meineRolle) return { art: "eigen", text: eintrag.wert, rolle: eintrag.rolle };
+  if (aufgedeckt) return { art: "fremd", text: eintrag.wert, rolle: eintrag.rolle };
+  return { art: "gesperrt", text: "", rolle: eintrag.rolle };
+}
+
+// Gefüllte Lücken der ganzen Gruppe
+function gefuellteLuecken(belegung){
+  return belegung.filter(function(e){ return e !== null; }).length;
+}
+
+// Von dieser Rolle eingesetzte Wörter (egal in welcher Lücke)
+function eingesetztVon(belegung, rolle){
+  return belegung.filter(function(e){ return e !== null && e.rolle === rolle; }).length;
+}
+
+// „Aufdecken“ aktiv, sobald die Rolle so viele Wörter eingesetzt hat, wie sie eigene Lücken hat
+function aufdeckenMoeglich(belegung, n, rolle){
+  return eingesetztVon(belegung, rolle) >= eigeneLuecken(belegung.length, n, rolle);
+}
+
+// „Prüfen“ aktiv, wenn alle Lücken gefüllt sind, die Gruppe offen ist und Versuche übrig sind
+function pruefenMoeglich(belegung, gruppe){
+  return gefuellteLuecken(belegung) === belegung.length && (gruppe.status || "") === "" &&
+         (gruppe.versuche || 0) < VERSUCHE_MAX;
+}
+
+// Gemeinsames Prüfen: alle Lücken zählen, egal wer das Wort eingesetzt hat (wie Übung, n = 1)
+function gruppeAuswerten(loesungen, belegung){
+  return auswerten(loesungen, belegung.map(function(e){ return e ? e.wert : null; }), 1, "solo");
+}
+
+// Ist ein Wort dieser Rolle schon eingesetzt? (für die Wortleiste)
+function wortBenutzt(belegung, rolle, wort){
+  return belegung.some(function(e){ return e !== null && e.rolle === rolle && e.wert === wort; });
 }
 
 window.LueckentextLogik = {
@@ -256,6 +333,10 @@ window.LueckentextLogik = {
   woerterFuer: woerterFuer, loesungswortTeil: loesungswortTeil, eigeneLuecken: eigeneLuecken,
   auswerten: auswerten, speicherSchluessel: speicherSchluessel, linkParameter: linkParameter,
   woerterZaehlen: woerterZaehlen, STUFEN: STUFEN, fuellwoerterAnzahl: fuellwoerterAnzahl, wortzahlWarnung: wortzahlWarnung,
-  vorlageErstellen: vorlageErstellen, kennungGueltig: kennungGueltig, kennungNormalisieren: kennungNormalisieren, titelErsetzen: titelErsetzen
+  vorlageErstellen: vorlageErstellen, kennungGueltig: kennungGueltig, kennungNormalisieren: kennungNormalisieren, titelErsetzen: titelErsetzen,
+  GRUPPEN_MAX: GRUPPEN_MAX, VERSUCHE_MAX: VERSUCHE_MAX, gruppenAdresse: gruppenAdresse,
+  belegungAusEingaben: belegungAusEingaben, lueckeAnzeige: lueckeAnzeige, gefuellteLuecken: gefuellteLuecken,
+  eingesetztVon: eingesetztVon, aufdeckenMoeglich: aufdeckenMoeglich, pruefenMoeglich: pruefenMoeglich,
+  gruppeAuswerten: gruppeAuswerten, wortBenutzt: wortBenutzt
 };
 })();

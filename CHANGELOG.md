@@ -1,5 +1,18 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.1 – 04.12.2026
+
+Beginn Version 3 (Echtzeit in der Gruppe). Noch keine sichtbare Änderung für Schüler und Lehrkräfte.
+
+### Neu
+- Datenbank (JSON-Import `pocketbase_import_3.1_gruppen_eingaben.json`, nicht im Repository): Sammlungen `gruppen` (Text, Gruppengröße, Gruppennummer 1–35, gemeinsame Prüfversuche, Status, falsche Lücken) und `eingaben` (Gruppe, Lückennummer, Wort, Rolle, versteckte Gerätekennung). Eindeutiger Index je Gruppe und Lücke = Sperre durch die Datenbank.
+- `logik.js`: Funktionen für die Echtzeit-Seite `gruppe.html` (Adresse mit Gruppennummer prüfen, Belegung aus Eingaben, Anzeige leer/eigen/fremd/gesperrt, Gruppenzähler, „Aufdecken“ und „Prüfen“ aktiv, gemeinsame Auswertung, Wort benutzt).
+- `test.html`: 22 neue Tests (jetzt 86).
+
+### Geändert
+- `linkParameter` mit optionaler Gruppennummer (`&g=…`); ohne Gruppennummer unverändert.
+- `index.html`, `lehrer.html`, `test.html`: `logik.js?v=3.1` (Zwischenspeicher).
+
 ## Version 2 – abgeschlossen 03.12.2026
 
 - Gerätetest mit einer Klasse am 03.12.2026 durchgeführt; Rückmeldungen in 2.26–2.32 umgesetzt. Letzte Programmversion von Version 2: 2.32 (Pflichtenheft 1.18).

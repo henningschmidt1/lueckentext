@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 2.19 – 02.12.2026 -->
+<!-- Testseite für logik.js – Version 3.1 – 04.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=2.19"></script>
+<script src="logik.js?v=3.1"></script>
 <script>
 (function(){
 "use strict";
@@ -144,6 +144,40 @@ function testen(L){
   pruefe("Vorlage: Wort IN die Klammern, keine leeren Klammern", [v.indexOf("IN die eckigen Klammern") !== -1, v.indexOf("Leere Klammern [ ] sind nicht erlaubt") !== -1], [true, true]);
   enthaelt("Import: leere Klammer mit Hinweis", L.importLesen(BEISPIEL.replace("[OHG]", "[]"), 8).fehler, "gesuchte Lösungswort");
   pruefe("Kennung gültig", [L.kennungGueltig("bwl-01"), L.kennungGueltig("a"), L.kennungGueltig("BWL-01"), L.kennungGueltig("bwl 01")], [true, false, false, false]);
+
+  // ---- Version 3: Echtzeit in der Gruppe ----
+  pruefe("V3 Link mit Gruppe", L.linkParameter("0fvvj0rw2tdt6q5", 3, "C", 2), "?text=0fvvj0rw2tdt6q5&n=3&g=2&rolle=C");
+  pruefe("V3 Link ohne Gruppe unverändert", L.linkParameter("0fvvj0rw2tdt6q5", 2, "A"), "?text=0fvvj0rw2tdt6q5&n=2&rolle=A");
+  var ad = L.gruppenAdresse("?text=0fvvj0rw2tdt6q5&n=3&g=35&rolle=c");
+  pruefe("V3 Adresse gültig", [ad.fehler, ad.n, ad.g, ad.rolle], [[], 3, 35, "C"]);
+  pruefe("V3 Adresse: Gruppe 36 ungültig", L.gruppenAdresse("?text=0fvvj0rw2tdt6q5&n=2&g=36&rolle=A").fehler.length, 1);
+  pruefe("V3 Adresse: Gruppe fehlt", L.gruppenAdresse("?text=0fvvj0rw2tdt6q5&n=2&rolle=A").fehler.length, 1);
+  pruefe("V3 Adresse: Übung n=1 nicht erlaubt (nur Meldung Gruppengröße)", L.gruppenAdresse("?text=0fvvj0rw2tdt6q5&n=1&g=1").fehler.length, 1);
+  pruefe("V3 Adresse: Rolle C bei n=2", L.gruppenAdresse("?text=0fvvj0rw2tdt6q5&n=2&g=1&rolle=C").fehler.length, 1);
+  pruefe("V3 Adresse: leer (Text, Größe, Gruppe)", L.gruppenAdresse("").fehler.length, 3);
+  var eing = [{ id: "e1", feld: "0", wert: "Einzelunternehmer", rolle: "A" }, { id: "e2", feld: "3", wert: "GmbH", rolle: "B" },
+              { id: "e3", feld: "9", wert: "AG", rolle: "B" }, { id: "e4", feld: "x", wert: "OHG", rolle: "A" }];
+  var bel = L.belegungAusEingaben(eing, 8);
+  pruefe("V3 Belegung: 8 Lücken, ungültige ignoriert", [bel.length, L.gefuellteLuecken(bel), bel[0].wert, bel[3].rolle, bel[1]], [8, 2, "Einzelunternehmer", "B", null]);
+  pruefe("V3 Anzeige leer/eigen", [L.lueckeAnzeige(null, "A", false).art, L.lueckeAnzeige(bel[0], "A", false).art], ["leer", "eigen"]);
+  pruefe("V3 Anzeige gesperrt ohne Wort", L.lueckeAnzeige(bel[3], "A", false), { art: "gesperrt", text: "", rolle: "B" });
+  pruefe("V3 Anzeige fremd nach Aufdecken", L.lueckeAnzeige(bel[3], "A", true), { art: "fremd", text: "GmbH", rolle: "B" });
+  pruefe("V3 eingesetzt von A/B", [L.eingesetztVon(bel, "A"), L.eingesetztVon(bel, "B")], [1, 1]);
+  pruefe("V3 Aufdecken: A hat 1 von 4", L.aufdeckenMoeglich(bel, 2, "A"), false);
+  var volleA = L.belegungAusEingaben([0, 1, 2, 3].map(function(i){ return { id: "a" + i, feld: String(i + 4), wert: "w" + i, rolle: "A" }; }), 8);
+  pruefe("V3 Aufdecken: A hat 4 von 4 (auch in fremden Lücken)", L.aufdeckenMoeglich(volleA, 2, "A"), true);
+  pruefe("V3 Aufdecken bei 3 Rollen, 8 Lücken: C braucht 2", [L.aufdeckenMoeglich(L.belegungAusEingaben([{ id: "c", feld: "1", wert: "x", rolle: "C" }], 8), 3, "C"),
+    L.aufdeckenMoeglich(L.belegungAusEingaben([{ id: "c", feld: "1", wert: "x", rolle: "C" }, { id: "d", feld: "2", wert: "y", rolle: "C" }], 8), 3, "C")], [false, true]);
+  var loes = d.luecken;
+  var alleRichtig = L.belegungAusEingaben(loes.map(function(w, i){ return { id: "r" + i, feld: String(i), wert: w, rolle: L.lueckeGehoert(i, 2) }; }), 8);
+  pruefe("V3 Prüfen möglich: alle gefüllt, offen", L.pruefenMoeglich(alleRichtig, { status: "", versuche: 2 }), true);
+  pruefe("V3 Prüfen nicht möglich: Lücke leer / 3 Versuche / gelöst", [L.pruefenMoeglich(bel, { status: "", versuche: 0 }),
+    L.pruefenMoeglich(alleRichtig, { status: "", versuche: 3 }), L.pruefenMoeglich(alleRichtig, { status: "geloest", versuche: 1 })], [false, false, false]);
+  pruefe("V3 Auswertung: alles richtig", L.gruppeAuswerten(loes, alleRichtig), []);
+  var vertauscht = alleRichtig.slice(); vertauscht[0] = { id: "x", wert: loes[1], rolle: "B" }; vertauscht[1] = { id: "y", wert: loes[0], rolle: "A" };
+  pruefe("V3 Auswertung: vertauscht und leer", L.gruppeAuswerten(loes, vertauscht.slice(0, 7).concat([null])), [0, 1, 7]);
+  pruefe("V3 Auswertung: Groß-/Kleinschreibung egal", L.gruppeAuswerten(["GmbH"], [{ id: "z", wert: "gmbh", rolle: "A" }]), []);
+  pruefe("V3 Wort benutzt", [L.wortBenutzt(bel, "B", "GmbH"), L.wortBenutzt(bel, "A", "GmbH")], [true, false]);
 }
 
 function anzeigen(){
