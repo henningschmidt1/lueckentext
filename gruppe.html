@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Echtzeit in der Gruppe – Version 3.2 – 04.12.2026 -->
+<!-- Kooperativer Lückentext – Echtzeit in der Gruppe – Version 3.3 – 04.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -32,6 +32,8 @@ main{max-width:760px;margin:0 auto;padding:12px 16px}
 .luecke.ziel{border-color:var(--rolle);background:var(--rolle-hell)}
 .luecke.auswahl{border:3px solid var(--rolle);background:var(--rolle-hell);box-shadow:0 0 0 3px rgba(0,0,0,.18)}
 .luecke.wartet{opacity:.45}
+.luecke.falsch{border:3px solid var(--fehler);background:#fdecea}
+.luecke.loesungsanzeige{width:auto;border:2px dashed #5f6368;background:#fff;color:#333;font-style:italic;font-weight:600;cursor:default}
 #leiste{position:fixed;left:0;right:0;bottom:0;background:var(--rolle-hell);border-top:3px solid var(--rolle);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 8px rgba(0,0,0,.15)}
 #leiste .innen{max-width:760px;margin:0 auto}
 .zaehler{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;line-height:1.3;font-weight:600;color:var(--rolle);margin:0 0 5px}
@@ -43,11 +45,16 @@ main{max-width:760px;margin:0 auto;padding:12px 16px}
 .wort.benutzt{opacity:.35;border-style:dashed;cursor:default}
 .knoepfe{display:flex;gap:8px}
 .knoepfe button{flex:1;font:inherit;font-size:16px;font-weight:600;min-height:40px;border-radius:9px;cursor:pointer;line-height:1.2}
-#aufdecken{background:var(--rolle);color:#fff;border:none}
-#aufdecken:disabled{background:#bbb;color:#f2f2f2;cursor:default}
-#ergebnis{display:none;margin-bottom:6px;padding:6px 10px;border-radius:9px;font-size:15px;line-height:1.35}
-#ergebnis.fehler{display:block;background:#fdecea;color:var(--fehler);border:2px solid var(--fehler)}
-#ergebnis.info{display:block;background:#fff;border:2px dashed var(--rolle);color:#333}
+.knoepfe button[hidden]{display:none}
+#aufdecken{background:#fff;color:var(--rolle);border:2px solid var(--rolle)}
+#pruefen{background:var(--rolle);color:#fff;border:none}
+#neu{background:#fff;color:#333;border:2px solid #999}
+#aufdecken:disabled,#pruefen:disabled{background:#bbb;color:#f2f2f2;border:none;cursor:default}
+#ergebnis,#gruppenergebnis{display:none;margin-bottom:6px;padding:6px 10px;border-radius:9px;font-size:15px;line-height:1.35}
+#ergebnis.fehler,#gruppenergebnis.fehler{display:block;background:#fdecea;color:var(--fehler);border:2px solid var(--fehler)}
+#ergebnis.info,#gruppenergebnis.info{display:block;background:#fff;border:2px dashed var(--rolle);color:#333}
+#gruppenergebnis.ok{display:block;background:#fff;border:2px solid var(--rolle)}
+.loesung{display:block;font-size:26px;font-weight:700;letter-spacing:.15em;color:var(--rolle);margin:2px 0}
 .meldungen{color:var(--fehler);line-height:1.5}
 footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.4}
 </style>
@@ -64,12 +71,15 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
 
 <div id="leiste" hidden>
   <div class="innen">
+    <div id="gruppenergebnis" aria-live="polite"></div>
     <div id="ergebnis" aria-live="polite"></div>
     <div class="zaehler"><span id="zaehlertext"></span><span class="stand" id="zaehlerstand"></span></div>
     <div class="zaehler"><span>Gruppe: gefüllte Lücken</span><span class="stand" id="gruppenstand"></span></div>
     <div id="woerter"></div>
     <div class="knoepfe">
+      <button id="neu" type="button" hidden>Neu starten</button>
       <button id="aufdecken" type="button" disabled>Aufdecken</button>
+      <button id="pruefen" type="button" disabled>Prüfen</button>
     </div>
   </div>
 </div>
@@ -92,7 +102,7 @@ if (!L){
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.2",
+  version: "3.3",
   server: "https://db.cloudteaching.de",
   wartezeitMs: 10000,          // Abbruch einer Anfrage nach 10 s (schwaches WLAN)
   echtzeitWarteMs: 8000,       // ohne Echtzeit-Verbindung nach 8 s trotzdem Eingaben laden
@@ -288,6 +298,8 @@ function spielStarten(daten, a, gruppe){
   var gewaehlt = null, gewaehlteLuecke = null;
   var wartetLuecke = {}, wartetWort = {};
   var aufgedeckt = false, reihenfolge;
+  var geaendert = {};           // Lücken, die seit der letzten Prüfung geändert wurden (rote Markierung aus)
+  var pruefenLaeuft = false, neuLaeuft = false;
 
   var s = standLaden(schluessel);
   if (s && JSON.stringify(s.woerter) === JSON.stringify(woerter) && Array.isArray(s.reihenfolge)){
@@ -315,12 +327,15 @@ function spielStarten(daten, a, gruppe){
     textBox.appendChild(pEl);
   });
   inhalt.appendChild(textBox);
-  inhalt.appendChild(el("p", "hinweis", "Wort und Lücke antippen – in beliebiger Reihenfolge. Ein eigenes Wort antippen nimmt es wieder heraus. Belegte Lücken anderer Rollen sind gesperrt."));
+  inhalt.appendChild(el("p", "hinweis", "Wort und Lücke antippen – in beliebiger Reihenfolge. Ein eigenes Wort antippen nimmt es wieder heraus. Belegte Lücken anderer Rollen sind gesperrt. Geprüft wird gemeinsam, sobald alle Lücken gefüllt sind."));
 
   var leiste = document.getElementById("leiste");
   var woerterEl = document.getElementById("woerter");
   var aufdeckenBtn = document.getElementById("aufdecken");
+  var pruefenBtn = document.getElementById("pruefen");
+  var neuBtn = document.getElementById("neu");
   var ergebnisEl = document.getElementById("ergebnis");
+  var gruppenErgebnisEl = document.getElementById("gruppenergebnis");
   document.getElementById("zaehlertext").textContent = "Sie füllen " + eigene + " von " + luecken.length + " Lücken.";
   leiste.hidden = false;
 
@@ -330,12 +345,44 @@ function spielStarten(daten, a, gruppe){
     abstand();
   }
   function offen(){ return (gruppeStand.status || "") === ""; }
+  function versuche(){ return gruppeStand.versuche || 0; }
+  function falschListe(){ return Array.isArray(gruppeStand.falsch) ? gruppeStand.falsch : []; }
+
+  // Ergebnis der Gruppe – kommt vom Server und ist auf allen Geräten gleich
+  function gruppenErgebnisZeigen(){
+    var el2 = gruppenErgebnisEl, k = falschListe().length, rest = L.VERSUCHE_MAX - versuche();
+    el2.className = "";
+    el2.textContent = "";
+    if (gruppeStand.status === "geloest"){
+      el2.className = "ok";
+      el2.appendChild(document.createTextNode("Alles richtig! Lösungswort:"));
+      el2.appendChild(el("span", "loesung", daten.loesungswort));
+      el2.appendChild(document.createTextNode("Für eine neue Runde „Neu starten“ antippen."));
+    } else if (gruppeStand.status === "aufgeloest"){
+      el2.className = "info";
+      el2.textContent = L.VERSUCHE_MAX + " Versuche verbraucht – die Lösung wird angezeigt (gestrichelt). Für eine neue Runde „Neu starten“ antippen.";
+    } else if (versuche() > 0 && k > 0){
+      el2.className = "fehler";
+      el2.textContent = (k === 1 ? "1 Fehler" : k + " Fehler") + " – die rot markierten Lücken stimmen nicht. Noch " +
+        rest + (rest === 1 ? " Versuch." : " Versuche.");
+    }
+  }
 
   function zeichnen(){
+    var aufgeloest = gruppeStand.status === "aufgeloest";
+    var falsch = falschListe();
     lueckenEl.forEach(function(sp, i){
-      var z = L.lueckeAnzeige(belegung[i], a.rolle, aufgedeckt);
+      // nach Abschluss (gelöst) sieht jeder alle Wörter
+      var z = L.lueckeAnzeige(belegung[i], a.rolle, aufgedeckt || !offen());
       sp.className = "luecke";
       sp.textContent = "";
+      if (aufgeloest){
+        sp.classList.add("loesungsanzeige");
+        sp.textContent = luecken[i];
+        sp.setAttribute("aria-label", "Lücke " + (i + 1) + ": Lösung " + luecken[i]);
+        return;
+      }
+      if (offen() && falsch.indexOf(i) !== -1 && !geaendert[i]) sp.classList.add("falsch");
       if (z.art === "eigen"){ sp.classList.add("voll"); sp.textContent = z.text; }
       else if (z.art === "fremd"){
         sp.classList.add("fremd", "r-" + z.rolle);
@@ -371,6 +418,13 @@ function spielStarten(daten, a, gruppe){
 
     aufdeckenBtn.textContent = aufgedeckt ? "Aufgedeckt" : "Aufdecken";
     aufdeckenBtn.disabled = aufgedeckt || !geladen || !L.aufdeckenMoeglich(belegung, a.n, a.rolle);
+    aufdeckenBtn.hidden = !offen();
+    pruefenBtn.hidden = !offen();
+    pruefenBtn.textContent = "Prüfen (" + (L.VERSUCHE_MAX - versuche()) + ")";
+    pruefenBtn.disabled = !geladen || pruefenLaeuft || !L.pruefenMoeglich(belegung, gruppeStand);
+    neuBtn.hidden = offen();
+    neuBtn.disabled = neuLaeuft;
+    gruppenErgebnisZeigen();
     abstand();
   }
 
@@ -443,17 +497,32 @@ function spielStarten(daten, a, gruppe){
   // Änderung aus eigener Antwort oder Echtzeit-Nachricht übernehmen (doppelt ankommende Nachrichten sind harmlos)
   function eingabeUebernehmen(aktion, e){
     if (aktion === "delete"){
-      belegung = belegung.map(function(x){ return x && x.id === e.id ? null : x; });
+      belegung = belegung.map(function(x, i){
+        if (x && x.id === e.id){ geaendert[i] = true; return null; }
+        return x;
+      });
     } else {
       var i = /^[0-9]+$/.test(String(e.feld)) ? Number(e.feld) : -1;
-      if (i >= 0 && i < belegung.length) belegung[i] = { id: e.id, wert: e.wert, rolle: e.rolle };
+      if (i >= 0 && i < belegung.length){
+        if (!belegung[i] || belegung[i].id !== e.id) geaendert[i] = true;
+        belegung[i] = { id: e.id, wert: e.wert, rolle: e.rolle };
+      }
     }
     zeichnen();
   }
 
   function gruppeUebernehmen(aktion, g){
     if (aktion === "delete"){ gruppeGeloescht(); return; }
-    gruppeStand = g;
+    var alt = gruppeStand;
+    gruppeStand = { id: g.id, status: g.status || "", versuche: g.versuche || 0, falsch: g.falsch };
+    if (gruppeStand.versuche !== (alt.versuche || 0)) geaendert = {};
+    // Neu gestartet: Aufdecken zurücksetzen, Wörter neu mischen
+    if ((alt.status || "") !== "" && gruppeStand.status === ""){
+      aufgedeckt = false;
+      reihenfolge = L.mischen(woerter.map(function(_, i){ return i; }));
+      speichern();
+      hinweisZeigen(null);
+    }
     zeichnen();
   }
   function gruppeGeloescht(){
@@ -467,9 +536,9 @@ function spielStarten(daten, a, gruppe){
     return Promise.all([eingabenLaden(gruppeStand.id), mitGruppe ? gruppeLaden(gruppeStand.id) : null]).then(function(r){
       if (nr !== ladeNr) return;        // eine neuere Anfrage läuft bereits
       belegung = L.belegungAusEingaben(r[0], luecken.length);
-      if (r[1]) gruppeStand = r[1];
       geladen = true;
-      zeichnen();
+      if (r[1]) gruppeUebernehmen("update", r[1]);
+      else zeichnen();
     }, function(err){
       if (err.status === 404){ gruppeGeloescht(); return; }
       console.error("Stand konnte nicht geladen werden.", err);
@@ -488,6 +557,46 @@ function spielStarten(daten, a, gruppe){
     aufgedeckt = true;
     speichern();
     zeichnen();
+  };
+
+  // Gemeinsames Prüfen: falsche Lücken berechnet logik.js; der Server zählt den Versuch (Hook)
+  pruefenBtn.onclick = function(){
+    if (!L.pruefenMoeglich(belegung, gruppeStand) || pruefenLaeuft) return;
+    var rest = L.VERSUCHE_MAX - versuche();
+    if (!window.confirm("Prüfen für die ganze Gruppe?\nDie Gruppe hat noch " + rest + (rest === 1 ? " Versuch." : " Versuche."))) return;
+    pruefenLaeuft = true;
+    hinweisZeigen(null);
+    zeichnen();
+    api("POST", "/api/lueckentext/pruefen", {
+      gruppe: gruppeStand.id, versuch: versuche() + 1, falsch: L.gruppeAuswerten(luecken, belegung)
+    }).then(function(g){
+      pruefenLaeuft = false;
+      gruppeUebernehmen("update", g);
+    }, function(err){
+      pruefenLaeuft = false;
+      if (err.status === 409) hinweisZeigen("info", "Die Gruppe wurde gerade von einem anderen Mitglied geprüft.");
+      else if (err.status === 400 && err.daten && err.daten.message) hinweisZeigen("fehler", err.daten.message);
+      else hinweisZeigen("fehler", fehlertext(err));
+      if (err.status) neuLaden(true); else zeichnen();
+    });
+  };
+
+  // Neu starten (nur nach dem Lösen oder nach angezeigter Lösung): löscht alle Eingaben der Gruppe (Hook)
+  neuBtn.onclick = function(){
+    if (offen() || neuLaeuft) return;
+    if (!window.confirm("Neu starten für die ganze Gruppe?\nAlle Eingaben werden gelöscht.")) return;
+    neuLaeuft = true;
+    zeichnen();
+    api("POST", "/api/lueckentext/neustart", { gruppe: gruppeStand.id }).then(function(g){
+      neuLaeuft = false;
+      gruppeUebernehmen("update", g);
+      neuLaden(false);
+    }, function(err){
+      neuLaeuft = false;
+      if (err.status === 400 && err.daten && err.daten.message) hinweisZeigen("info", err.daten.message);
+      else hinweisZeigen("fehler", fehlertext(err));
+      if (err.status) neuLaden(true); else zeichnen();
+    });
   };
 
   function abstand(){ document.body.style.paddingBottom = (leiste.offsetHeight + 16) + "px"; }

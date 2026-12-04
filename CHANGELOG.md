@@ -1,5 +1,21 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.3 – 04.12.2026
+
+Gemeinsames Prüfen in `gruppe.html` (Pflichtenheft 3a). Weiterhin nicht verlinkt; `index.html`, `lehrer.html`, `logik.js` unverändert.
+
+### Neu
+- „Prüfen (3)“: aktiv, sobald alle Lücken gefüllt sind (egal von wem); Bestätigung „Prüfen für die ganze Gruppe?“. Die Gruppe hat zusammen 3 Versuche.
+- Ergebnis bei allen Geräten gleichzeitig (über die Echtzeit-Verbindung): falsche Lücken im ganzen Text rot, „2 Fehler – … Noch 2 Versuche.“; die rote Markierung einer Lücke verschwindet, sobald dort ein Wort geändert wird.
+- Fehlerfrei: bei allen das komplette Lösungswort (keine Aufteilung auf Rollen), alle Wörter sichtbar, Eingabe gesperrt.
+- Nach dem 3. Fehlversuch: Lösung bei allen gestrichelt, Gruppe gesperrt.
+- „Neu starten“ (nur nach dem Lösen bzw. nach angezeigter Lösung, mit Bestätigung): löscht alle Eingaben der Gruppe, 3 neue Versuche; Aufdecken und Wortreihenfolge werden auf allen Geräten zurückgesetzt.
+- Server-Hook `lueckentext_gruppen.pb.js` (Routen `/api/lueckentext/pruefen` und `/api/lueckentext/neustart`, nicht im Repository): zählt Versuche in einer Transaktion; gleichzeitiges Prüfen verbraucht nur einen Versuch (der zweite Klick erhält „Die Gruppe wurde gerade von einem anderen Mitglied geprüft.“). Die falschen Lücken berechnet `logik.js` im Browser.
+- Browser-Test `Tests/test_3.3_pruefen.py` (OneDrive): 19 Prüfungen mit zwei Geräten.
+
+### Behoben
+- Browser-Test 3.2: Ablehnung (400) beim gleichzeitigen Anlegen einer neuen Gruppe durch zwei Geräte ist erwartet (das zweite Gerät findet die Gruppe danach) und wird nicht mehr als Fehler gewertet.
+
 ## Version 3.2 – 04.12.2026
 
 Neue Seite für die Echtzeit in der Gruppe; noch nicht verlinkt (Lehrerseite folgt in 3.4). `index.html` und `lehrer.html` unverändert.
