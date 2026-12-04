@@ -1,5 +1,22 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.2 – 04.12.2026
+
+Neue Seite für die Echtzeit in der Gruppe; noch nicht verlinkt (Lehrerseite folgt in 3.4). `index.html` und `lehrer.html` unverändert.
+
+### Neu
+- `gruppe.html` (`?text=<ID>&n=2..4&g=1..35&rolle=A..D`): Gruppe wird beim ersten Aufruf angelegt; Wörter einsetzen und herausnehmen, sofort in der Datenbank und über die Echtzeit-Verbindung bei allen Geräten der Gruppe.
+- Sperre: belegte Lücken anderer Rollen vor dem Aufdecken hell in der Rollenfarbe mit Rollenbuchstabe und Schloss („B 🔒“), ohne Wort; Antippen zeigt einen Hinweis. Gleichzeitiges Einsetzen in dieselbe Lücke: der Server nimmt nur eines an, der andere erhält „Diese Lücke wurde gerade von einer anderen Rolle belegt.“
+- Herausnehmen nur durch das Gerät, das das Wort eingesetzt hat (zufällige Gerätekennung im Browser, Prüfung durch Server-Hook).
+- „Aufdecken“, sobald die Rolle so viele Wörter eingesetzt hat, wie sie eigene Lücken hat: danach fremde Wörter in der Rollenfarbe mit Rollenbuchstabe. Wortreihenfolge und „Aufgedeckt“ bleiben beim Neuladen erhalten.
+- Zähler „eigene Wörter“ und „Gruppe: gefüllte Lücken“.
+- Echtzeit ohne SDK (`EventSource` auf `/api/realtime`); nach Verbindungsabbruch automatischer Neuaufbau mit Neuladen des Stands, Hinweis „Verbindung unterbrochen – wird wiederhergestellt …“.
+- Verständliche Meldungen bei ungültigem Link, unbekanntem Text, fehlender Verbindung und Überlast (429).
+- Browser-Test `Tests/test_3.2_gruppe.py` (Python-Playwright, in OneDrive, nicht im Repository): 18 Prüfungen mit zwei Geräten.
+
+### Offen
+- Gemeinsames Prüfen, Lösungswort und „Neu starten“ folgen in 3.3 (Server-Hooks).
+
 ## Version 3.1 – 04.12.2026
 
 Beginn Version 3 (Echtzeit in der Gruppe). Noch keine sichtbare Änderung für Schüler und Lehrkräfte.

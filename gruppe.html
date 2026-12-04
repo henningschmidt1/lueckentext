@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<!-- Kooperativer Lückentext – Echtzeit in der Gruppe – Version 3.2 – 04.12.2026 -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lückentext – Gruppe</title>
+<style>
+:root{--rolle:#5f6368;--rolle-hell:#eeeff1;--fehler:#c62828}
+body.rolle-A,.r-A{--rolle:#1f5fbf;--rolle-hell:#e6eefb}
+body.rolle-B,.r-B{--rolle:#2e7d32;--rolle-hell:#e7f4e8}
+body.rolle-C,.r-C{--rolle:#e65100;--rolle-hell:#fdeee3}
+body.rolle-D,.r-D{--rolle:#6a1b9a;--rolle-hell:#f3e8f8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:19px;line-height:2;color:#1a1a1a;background:#fff}
+header{background:var(--rolle);color:#fff;padding:5px 16px;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px}
+header .rolle{font-size:20px;font-weight:700;line-height:1.3}
+header h1{font-size:15px;font-weight:400;margin:0;line-height:1.3}
+#verbindung{background:#fff4ce;color:#5c4400;font-size:14px;line-height:1.4;text-align:center;padding:4px 12px}
+#verbindung[hidden]{display:none}
+main{max-width:760px;margin:0 auto;padding:12px 16px}
+.hinweis{font-size:14px;color:#777;margin:8px 0 0;line-height:1.4;text-align:center}
+.laden{color:#666;text-align:center;padding:40px 0}
+.text{line-height:1.65}
+.text p{margin:0 0 12px}
+.luecke{display:inline-block;width:5.5em;min-height:1.45em;padding:0 8px;margin:1px 1px;border:2px dashed #888;border-radius:8px;background:#fafafa;vertical-align:middle;line-height:1.35;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.luecke.voll{width:auto;border-style:solid;border-color:var(--rolle);background:var(--rolle-hell);font-weight:600}
+.luecke.fremd{width:auto;border:2px solid var(--rolle);background:var(--rolle-hell);font-weight:600;cursor:default}
+.luecke.gesperrt{border:2px solid var(--rolle);background:var(--rolle-hell);color:var(--rolle);font-weight:700;cursor:default}
+.luecke .marke{display:inline-block;margin-left:5px;padding:0 4px;border-radius:5px;background:var(--rolle);color:#fff;font-size:12px;font-weight:700;line-height:1.4;vertical-align:middle}
+.luecke.ziel{border-color:var(--rolle);background:var(--rolle-hell)}
+.luecke.auswahl{border:3px solid var(--rolle);background:var(--rolle-hell);box-shadow:0 0 0 3px rgba(0,0,0,.18)}
+.luecke.wartet{opacity:.45}
+#leiste{position:fixed;left:0;right:0;bottom:0;background:var(--rolle-hell);border-top:3px solid var(--rolle);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 8px rgba(0,0,0,.15)}
+#leiste .innen{max-width:760px;margin:0 auto}
+.zaehler{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;line-height:1.3;font-weight:600;color:var(--rolle);margin:0 0 5px}
+.zaehler .stand{background:#fff;border:2px solid var(--rolle);border-radius:12px;padding:0 8px;white-space:nowrap}
+.zaehler .stand.voll{background:var(--rolle);color:#fff}
+#woerter{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;max-height:26vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wort{font:inherit;font-size:16px;padding:5px 10px;border-radius:18px;border:2px solid var(--rolle);background:#fff;color:#1a1a1a;cursor:pointer;line-height:1.2;min-height:36px}
+.wort.gewaehlt{background:var(--rolle);color:#fff}
+.wort.benutzt{opacity:.35;border-style:dashed;cursor:default}
+.knoepfe{display:flex;gap:8px}
+.knoepfe button{flex:1;font:inherit;font-size:16px;font-weight:600;min-height:40px;border-radius:9px;cursor:pointer;line-height:1.2}
+#aufdecken{background:var(--rolle);color:#fff;border:none}
+#aufdecken:disabled{background:#bbb;color:#f2f2f2;cursor:default}
+#ergebnis{display:none;margin-bottom:6px;padding:6px 10px;border-radius:9px;font-size:15px;line-height:1.35}
+#ergebnis.fehler{display:block;background:#fdecea;color:var(--fehler);border:2px solid var(--fehler)}
+#ergebnis.info{display:block;background:#fff;border:2px dashed var(--rolle);color:#333}
+.meldungen{color:var(--fehler);line-height:1.5}
+footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.4}
+</style>
+</head>
+<body class="rolle-keine">
+
+<header>
+  <div class="rolle" id="rollenname">Lückentext</div>
+  <h1 id="titel"></h1>
+</header>
+<div id="verbindung" role="status" hidden></div>
+<main id="inhalt"><p class="laden">Text wird geladen …</p></main>
+<footer>Gruppe · Version <span id="version"></span> · 04.12.2026</footer>
+
+<div id="leiste" hidden>
+  <div class="innen">
+    <div id="ergebnis" aria-live="polite"></div>
+    <div class="zaehler"><span id="zaehlertext"></span><span class="stand" id="zaehlerstand"></span></div>
+    <div class="zaehler"><span>Gruppe: gefüllte Lücken</span><span class="stand" id="gruppenstand"></span></div>
+    <div id="woerter"></div>
+    <div class="knoepfe">
+      <button id="aufdecken" type="button" disabled>Aufdecken</button>
+    </div>
+  </div>
+</div>
+
+<!-- ?v=… bei jeder Änderung an logik.js erhöhen (Zwischenspeicher des Browsers) -->
+<script src="logik.js?v=3.1"></script>
+<script>
+(function(){
+"use strict";
+
+/* Gemeinsame Logik aus logik.js (Importtext, Verteilung, Echtzeit-Funktionen) */
+var L = window.LueckentextLogik;
+if (!L){
+  document.getElementById("rollenname").textContent = "Fehler";
+  document.getElementById("inhalt").textContent = "Die Datei logik.js konnte nicht geladen werden. Bitte die Seite neu laden.";
+  return;
+}
+
+/* =====================================================================
+   BAUSTEIN: Einstellungen
+   ===================================================================== */
+var KONFIG = {
+  version: "3.2",
+  server: "https://db.cloudteaching.de",
+  wartezeitMs: 10000,          // Abbruch einer Anfrage nach 10 s (schwaches WLAN)
+  echtzeitWarteMs: 8000,       // ohne Echtzeit-Verbindung nach 8 s trotzdem Eingaben laden
+  neuVerbindenMs: 3000,        // Wartezeit vor neuem Verbindungsaufbau
+  geraetSchluessel: "lueckentext-geraet"
+};
+document.getElementById("version").textContent = KONFIG.version;
+
+/* =====================================================================
+   BAUSTEIN: Hilfsfunktionen
+   ===================================================================== */
+function el(tag, klasse, text){
+  var e = document.createElement(tag);
+  if (klasse) e.className = klasse;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function meldungZeigen(ueberschrift, zeilen){
+  document.body.className = "rolle-keine";
+  document.getElementById("rollenname").textContent = ueberschrift;
+  document.getElementById("leiste").hidden = true;
+  document.body.style.paddingBottom = "";
+  var inhalt = document.getElementById("inhalt");
+  inhalt.textContent = "";
+  var ul = el("ul", "meldungen");
+  zeilen.forEach(function(z){ ul.appendChild(el("li", null, z)); });
+  inhalt.appendChild(ul);
+}
+function verbindungZeigen(text){
+  var v = document.getElementById("verbindung");
+  v.textContent = text || "";
+  v.hidden = !text;
+}
+
+/* =====================================================================
+   BAUSTEIN: Gerätekennung (zufällig, nur im Browser dieses Geräts)
+   Der Server-Hook erlaubt das Herausnehmen eines Wortes nur dem Gerät,
+   das es eingesetzt hat. Ist der Speicher gesperrt (privater Modus),
+   gilt die Kennung nur bis zum Neuladen.
+   ===================================================================== */
+function geraetKennung(){
+  var k = null;
+  try { k = window.localStorage.getItem(KONFIG.geraetSchluessel); }
+  catch (err){ console.warn("Gerätekennung nicht lesbar – es wird eine neue erzeugt.", err); }
+  if (k && /^[A-Za-z0-9_-]{16,64}$/.test(k)) return k;
+  var b = new Uint8Array(24);
+  window.crypto.getRandomValues(b);
+  k = Array.prototype.map.call(b, function(x){ return ("0" + x.toString(16)).slice(-2); }).join("");
+  try { window.localStorage.setItem(KONFIG.geraetSchluessel, k); }
+  catch (err){ console.warn("Gerätekennung kann nicht gespeichert werden – nach dem Neuladen lassen sich eigene Wörter nicht mehr herausnehmen.", err); }
+  return k;
+}
+var GERAET = geraetKennung();
+
+/* =====================================================================
+   BAUSTEIN: PocketBase-Zugriff (REST-API per fetch)
+   Fehler: err.status = HTTP-Status, 0 bei fehlender Verbindung/Zeitüberschreitung;
+   err.daten = Antwort des Servers (falls lesbar)
+   ===================================================================== */
+function api(methode, pfad, daten, mitGeraet){
+  var abbruch = new AbortController();
+  var timer = setTimeout(function(){ abbruch.abort(); }, KONFIG.wartezeitMs);
+  var kopf = {};
+  if (daten) kopf["Content-Type"] = "application/json";
+  if (mitGeraet) kopf["X-Geraet"] = GERAET;
+  function fehler(status, json){ var f = new Error("Anfrage fehlgeschlagen (" + status + ")"); f.status = status; f.daten = json || null; return f; }
+  return fetch(KONFIG.server + pfad, {
+    method: methode, headers: kopf, body: daten ? JSON.stringify(daten) : undefined, signal: abbruch.signal
+  }).then(function(antwort){
+    clearTimeout(timer);
+    if (antwort.status === 204) return null;
+    return antwort.json().then(
+      function(json){ if (!antwort.ok) throw fehler(antwort.status, json); return json; },
+      function(){ if (!antwort.ok) throw fehler(antwort.status, null); return null; });
+  }, function(){
+    clearTimeout(timer);
+    throw fehler(0, null);
+  });
+}
+function abfrage(werte){
+  return Object.keys(werte).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(werte[k]); }).join("&");
+}
+function fehlertext(err){
+  if (err.status === 0) return "Keine Verbindung zum Server. Bitte WLAN prüfen und erneut versuchen.";
+  if (err.status === 429) return "Server ausgelastet – bitte kurz warten und erneut versuchen.";
+  return "Fehler beim Speichern (" + err.status + "). Bitte erneut versuchen; wenn es weiter nicht klappt, die Lehrkraft informieren.";
+}
+
+function textLaden(id){
+  return api("GET", "/api/collections/texte/records/" + encodeURIComponent(id) + "?fields=titel,luecken,importtext");
+}
+var GRUPPE_FELDER = "id,status,versuche,falsch";
+function gruppeSuchen(a){
+  return api("GET", "/api/collections/gruppen/records?" + abfrage({
+    text: a.text, filter: "(n=" + a.n + " && nummer=" + a.g + ")", fields: GRUPPE_FELDER
+  })).then(function(antwort){ return antwort.items[0] || null; });
+}
+// Gruppe suchen; gibt es sie noch nicht, anlegen. Legt ein anderes Gerät sie gleichzeitig an
+// (eindeutiger Index → 400), wird sie erneut gesucht.
+function gruppeHolen(a){
+  return gruppeSuchen(a).then(function(g){
+    if (g) return g;
+    return api("POST", "/api/collections/gruppen/records?fields=" + GRUPPE_FELDER, { text: a.text, n: a.n, nummer: a.g })
+      .catch(function(err){
+        if (err.status !== 400) throw err;
+        return gruppeSuchen(a).then(function(g2){ if (!g2) throw err; return g2; });
+      });
+  });
+}
+function gruppeLaden(id){
+  return api("GET", "/api/collections/gruppen/records/" + encodeURIComponent(id) + "?fields=" + GRUPPE_FELDER);
+}
+function eingabenLaden(gruppeId){
+  return api("GET", "/api/collections/eingaben/records?" + abfrage({ gruppe: gruppeId, perPage: 500, fields: "id,feld,wert,rolle" }))
+    .then(function(antwort){ return antwort.items; });
+}
+
+/* =====================================================================
+   BAUSTEIN: Echtzeit (Server-Sent Events, /api/realtime, ohne SDK)
+   Nach jedem Verbindungsaufbau (PB_CONNECT, auch nach Abbruch) neu
+   abonnieren und den Stand neu laden – Nachrichten während der
+   Unterbrechung gehen verloren.
+   ===================================================================== */
+function echtzeitStarten(gruppeId, f){
+  var themaEingaben = "eingaben/*?options=" + JSON.stringify({ query: { gruppe: gruppeId } });
+  var themaGruppe = "gruppen/" + gruppeId;
+  var quelle = null, timer = null;
+
+  function nachricht(ev, weiter){
+    var d;
+    try { d = JSON.parse(ev.data); }
+    catch (err){ console.error("Echtzeit-Nachricht nicht lesbar.", err); return; }
+    weiter(d.action, d.record);
+  }
+  function neuVerbinden(){
+    if (timer) return;
+    if (quelle) quelle.close();
+    timer = setTimeout(function(){ timer = null; verbinden(); }, KONFIG.neuVerbindenMs);
+  }
+  function verbinden(){
+    quelle = new EventSource(KONFIG.server + "/api/realtime");
+    quelle.addEventListener("PB_CONNECT", function(ev){
+      var clientId;
+      try { clientId = JSON.parse(ev.data).clientId; }
+      catch (err){ console.error("PB_CONNECT nicht lesbar.", err); f.status(false); neuVerbinden(); return; }
+      api("POST", "/api/realtime", { clientId: clientId, subscriptions: [themaEingaben, themaGruppe] }).then(
+        function(){ f.status(true); f.verbunden(); },
+        function(err){ console.error("Echtzeit-Abo fehlgeschlagen.", err); f.status(false); neuVerbinden(); });
+    });
+    quelle.addEventListener(themaEingaben, function(ev){ nachricht(ev, f.eingabe); });
+    quelle.addEventListener(themaGruppe, function(ev){ nachricht(ev, f.gruppe); });
+    quelle.onerror = function(){
+      f.status(false);
+      // CONNECTING: der Browser verbindet selbst neu; CLOSED: selbst neu aufbauen
+      if (quelle.readyState === EventSource.CLOSED) neuVerbinden();
+    };
+  }
+  verbinden();
+}
+
+/* =====================================================================
+   BAUSTEIN: Speichern auf dem Gerät (Wortreihenfolge, Aufgedeckt)
+   ===================================================================== */
+function standLaden(schluessel){
+  try { var roh = window.localStorage.getItem(schluessel); return roh ? JSON.parse(roh) : null; }
+  catch (err){ console.warn("Gespeicherter Stand nicht lesbar – Start ohne gespeicherten Stand.", err); return null; }
+}
+function standSpeichern(schluessel, stand){
+  try { window.localStorage.setItem(schluessel, JSON.stringify(stand)); }
+  catch (err){ console.warn("Stand konnte nicht gespeichert werden.", err); }
+}
+
+/* =====================================================================
+   BAUSTEIN: Oberfläche Gruppe
+   ===================================================================== */
+function spielStarten(daten, a, gruppe){
+  var inhalt = document.getElementById("inhalt");
+  inhalt.textContent = "";
+  document.body.className = "rolle-" + a.rolle;
+  document.getElementById("rollenname").textContent = "Gruppe " + a.g + " · Rolle " + a.rolle;
+  document.getElementById("titel").textContent = daten.titel;
+  document.title = daten.titel;
+
+  var luecken = daten.luecken;
+  var woerter = L.woerterFuer(daten, a.n, a.rolle);
+  var eigene = L.eigeneLuecken(luecken.length, a.n, a.rolle);
+  var schluessel = "lueckentext-gruppe:" + a.text + ":" + a.n + ":" + a.g + ":" + a.rolle;
+
+  // Zustand
+  var belegung = L.belegungAusEingaben([], luecken.length);
+  var gruppeStand = gruppe;
+  var geladen = false;          // erst nach dem ersten Laden der Eingaben bedienbar
+  var gewaehlt = null, gewaehlteLuecke = null;
+  var wartetLuecke = {}, wartetWort = {};
+  var aufgedeckt = false, reihenfolge;
+
+  var s = standLaden(schluessel);
+  if (s && JSON.stringify(s.woerter) === JSON.stringify(woerter) && Array.isArray(s.reihenfolge)){
+    reihenfolge = s.reihenfolge;
+    aufgedeckt = !!s.aufgedeckt;
+  } else {
+    reihenfolge = L.mischen(woerter.map(function(_, i){ return i; }));
+  }
+  function speichern(){ standSpeichern(schluessel, { woerter: woerter, reihenfolge: reihenfolge, aufgedeckt: aufgedeckt }); }
+  speichern();
+
+  // Text mit Lücken
+  var textBox = el("div", "text");
+  var lueckenEl = [];
+  daten.absaetze.forEach(function(teile){
+    var pEl = el("p");
+    teile.forEach(function(t){
+      if (typeof t === "string"){ pEl.appendChild(document.createTextNode(t)); return; }
+      var sp = el("span", "luecke");
+      sp.setAttribute("role", "button");
+      sp.tabIndex = 0;
+      lueckenEl[t.luecke] = sp;
+      pEl.appendChild(sp);
+    });
+    textBox.appendChild(pEl);
+  });
+  inhalt.appendChild(textBox);
+  inhalt.appendChild(el("p", "hinweis", "Wort und Lücke antippen – in beliebiger Reihenfolge. Ein eigenes Wort antippen nimmt es wieder heraus. Belegte Lücken anderer Rollen sind gesperrt."));
+
+  var leiste = document.getElementById("leiste");
+  var woerterEl = document.getElementById("woerter");
+  var aufdeckenBtn = document.getElementById("aufdecken");
+  var ergebnisEl = document.getElementById("ergebnis");
+  document.getElementById("zaehlertext").textContent = "Sie füllen " + eigene + " von " + luecken.length + " Lücken.";
+  leiste.hidden = false;
+
+  function hinweisZeigen(art, text){
+    ergebnisEl.className = art || "";
+    ergebnisEl.textContent = text || "";
+    abstand();
+  }
+  function offen(){ return (gruppeStand.status || "") === ""; }
+
+  function zeichnen(){
+    lueckenEl.forEach(function(sp, i){
+      var z = L.lueckeAnzeige(belegung[i], a.rolle, aufgedeckt);
+      sp.className = "luecke";
+      sp.textContent = "";
+      if (z.art === "eigen"){ sp.classList.add("voll"); sp.textContent = z.text; }
+      else if (z.art === "fremd"){
+        sp.classList.add("fremd", "r-" + z.rolle);
+        sp.appendChild(document.createTextNode(z.text));
+        sp.appendChild(el("span", "marke", z.rolle));
+      }
+      else if (z.art === "gesperrt"){ sp.classList.add("gesperrt", "r-" + z.rolle); sp.textContent = z.rolle + " 🔒"; }
+      else { sp.textContent = " "; if (gewaehlt !== null && offen()) sp.classList.add("ziel"); }
+      if (wartetLuecke[i]) sp.classList.add("wartet");
+      if (gewaehlteLuecke === i) sp.classList.add("auswahl");
+      sp.setAttribute("aria-label", "Lücke " + (i + 1) + ": " +
+        (z.art === "leer" ? "leer" : z.art === "gesperrt" ? "belegt von Rolle " + z.rolle : z.text + (z.art === "fremd" ? " (Rolle " + z.rolle + ")" : "")));
+    });
+
+    woerterEl.textContent = "";
+    reihenfolge.forEach(function(w){
+      var b = el("button", "wort", woerter[w]);
+      b.type = "button";
+      if (!geladen || !offen() || wartetWort[w] || L.wortBenutzt(belegung, a.rolle, woerter[w])){ b.classList.add("benutzt"); b.disabled = true; }
+      else if (gewaehlt === w) b.classList.add("gewaehlt");
+      b.addEventListener("click", function(){ wortAntippen(w); });
+      woerterEl.appendChild(b);
+    });
+
+    var meine = L.eingesetztVon(belegung, a.rolle);
+    var stand = document.getElementById("zaehlerstand");
+    stand.textContent = meine + " / " + eigene;
+    stand.classList.toggle("voll", meine >= eigene);
+    var gruppeEl = document.getElementById("gruppenstand");
+    var gefuellt = L.gefuellteLuecken(belegung);
+    gruppeEl.textContent = gefuellt + " / " + luecken.length;
+    gruppeEl.classList.toggle("voll", gefuellt === luecken.length);
+
+    aufdeckenBtn.textContent = aufgedeckt ? "Aufgedeckt" : "Aufdecken";
+    aufdeckenBtn.disabled = aufgedeckt || !geladen || !L.aufdeckenMoeglich(belegung, a.n, a.rolle);
+    abstand();
+  }
+
+  function wortAntippen(w){
+    if (!geladen || !offen()) return;
+    if (gewaehlteLuecke !== null){ einsetzen(gewaehlteLuecke, w); return; }
+    gewaehlt = gewaehlt === w ? null : w;
+    zeichnen();
+  }
+
+  function lueckeAntippen(i){
+    if (!geladen || !offen() || wartetLuecke[i]) return;
+    var e = belegung[i];
+    if (e){
+      if (e.rolle === a.rolle) herausnehmen(i);
+      else hinweisZeigen("info", "Diese Lücke ist von Rolle " + e.rolle + " belegt. Nur Rolle " + e.rolle + " kann das Wort wieder herausnehmen.");
+      return;
+    }
+    if (gewaehlt !== null){ einsetzen(i, gewaehlt); return; }
+    gewaehlteLuecke = gewaehlteLuecke === i ? null : i;
+    zeichnen();
+  }
+
+  function einsetzen(i, w){
+    gewaehlt = null; gewaehlteLuecke = null;
+    wartetLuecke[i] = true; wartetWort[w] = true;
+    hinweisZeigen(null);
+    zeichnen();
+    api("POST", "/api/collections/eingaben/records?fields=id,feld,wert,rolle",
+        { gruppe: gruppeStand.id, feld: String(i), wert: woerter[w], rolle: a.rolle }, true)
+      .then(function(e){
+        delete wartetLuecke[i]; delete wartetWort[w];
+        eingabeUebernehmen("create", e);
+      }, function(err){
+        delete wartetLuecke[i]; delete wartetWort[w];
+        var feldFehler = err.status === 400 && err.daten && err.daten.data && err.daten.data.feld;
+        if (feldFehler){
+          hinweisZeigen("info", "Diese Lücke wurde gerade von einer anderen Rolle belegt.");
+          neuLaden(true);
+        } else if (err.status === 400){
+          console.error("Einsetzen abgelehnt.", err.daten);
+          hinweisZeigen("fehler", "Das Wort konnte nicht eingesetzt werden. Bitte die Seite neu laden.");
+          neuLaden(true);
+        } else {
+          hinweisZeigen("fehler", fehlertext(err));
+        }
+        zeichnen();
+      });
+  }
+
+  function herausnehmen(i){
+    var e = belegung[i];
+    wartetLuecke[i] = true;
+    gewaehlt = null; gewaehlteLuecke = null;
+    hinweisZeigen(null);
+    zeichnen();
+    api("DELETE", "/api/collections/eingaben/records/" + encodeURIComponent(e.id), null, true)
+      .then(function(){
+        delete wartetLuecke[i];
+        eingabeUebernehmen("delete", { id: e.id });
+      }, function(err){
+        delete wartetLuecke[i];
+        if (err.status === 403) hinweisZeigen("info", "Dieses Wort wurde auf einem anderen Gerät eingesetzt und kann nur dort herausgenommen werden.");
+        else if (err.status === 404){ hinweisZeigen("info", "Das Wort ist nicht mehr vorhanden – der Stand wird neu geladen."); neuLaden(true); }
+        else hinweisZeigen("fehler", fehlertext(err));
+        zeichnen();
+      });
+  }
+
+  // Änderung aus eigener Antwort oder Echtzeit-Nachricht übernehmen (doppelt ankommende Nachrichten sind harmlos)
+  function eingabeUebernehmen(aktion, e){
+    if (aktion === "delete"){
+      belegung = belegung.map(function(x){ return x && x.id === e.id ? null : x; });
+    } else {
+      var i = /^[0-9]+$/.test(String(e.feld)) ? Number(e.feld) : -1;
+      if (i >= 0 && i < belegung.length) belegung[i] = { id: e.id, wert: e.wert, rolle: e.rolle };
+    }
+    zeichnen();
+  }
+
+  function gruppeUebernehmen(aktion, g){
+    if (aktion === "delete"){ gruppeGeloescht(); return; }
+    gruppeStand = g;
+    zeichnen();
+  }
+  function gruppeGeloescht(){
+    meldungZeigen("Gruppe zurückgesetzt", ["Die Lehrkraft hat die Eingaben geleert. Bitte die Seite neu laden oder den QR-Code erneut scannen."]);
+  }
+
+  // Stand vom Server holen (nach Verbindungsaufbau, nach Konflikten)
+  var ladeNr = 0;
+  function neuLaden(mitGruppe){
+    var nr = ++ladeNr;
+    return Promise.all([eingabenLaden(gruppeStand.id), mitGruppe ? gruppeLaden(gruppeStand.id) : null]).then(function(r){
+      if (nr !== ladeNr) return;        // eine neuere Anfrage läuft bereits
+      belegung = L.belegungAusEingaben(r[0], luecken.length);
+      if (r[1]) gruppeStand = r[1];
+      geladen = true;
+      zeichnen();
+    }, function(err){
+      if (err.status === 404){ gruppeGeloescht(); return; }
+      console.error("Stand konnte nicht geladen werden.", err);
+      hinweisZeigen("fehler", fehlertext(err));
+    });
+  }
+
+  lueckenEl.forEach(function(sp, i){
+    sp.addEventListener("click", function(){ lueckeAntippen(i); });
+    sp.addEventListener("keydown", function(ev){
+      if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); lueckeAntippen(i); }
+    });
+  });
+  aufdeckenBtn.onclick = function(){
+    if (!L.aufdeckenMoeglich(belegung, a.n, a.rolle)) return;
+    aufgedeckt = true;
+    speichern();
+    zeichnen();
+  };
+
+  function abstand(){ document.body.style.paddingBottom = (leiste.offsetHeight + 16) + "px"; }
+  window.addEventListener("resize", abstand);
+  zeichnen();
+
+  // Echtzeit starten; Eingaben werden nach dem Abo geladen, damit keine Änderung verloren geht
+  var ersteVerbindung = true;
+  echtzeitStarten(gruppeStand.id, {
+    status: function(ok){ verbindungZeigen(ok ? null : "Verbindung unterbrochen – wird wiederhergestellt …"); },
+    verbunden: function(){ neuLaden(!ersteVerbindung); ersteVerbindung = false; },
+    eingabe: eingabeUebernehmen,
+    gruppe: gruppeUebernehmen
+  });
+  setTimeout(function(){
+    if (geladen) return;
+    verbindungZeigen("Keine Echtzeit-Verbindung – Änderungen der Gruppe erscheinen erst nach dem Neuladen.");
+    neuLaden(true);
+  }, KONFIG.echtzeitWarteMs);
+}
+
+/* =====================================================================
+   Ablauf
+   ===================================================================== */
+var adresse = L.gruppenAdresse(location.search);
+if (adresse.fehler.length){
+  var mitHinweis = adresse.fehler.some(function(z){ return z.indexOf("QR-Code") !== -1; });
+  meldungZeigen("Link unvollständig", mitHinweis ? adresse.fehler : adresse.fehler.concat(["Bitte den QR-Code erneut scannen."]));
+  return;
+}
+textLaden(adresse.text).then(function(datensatz){
+  var daten = L.importLesen(datensatz.importtext || "", datensatz.luecken);
+  if (!daten.titel && datensatz.titel) daten.titel = datensatz.titel;
+  if (daten.fehler.length){
+    meldungZeigen("Fehler im Text", ["Dieser Text kann nicht gestartet werden. Bitte die Lehrkraft informieren."].concat(daten.fehler));
+    return;
+  }
+  if (daten.luecken.length < adresse.n){
+    meldungZeigen("Text zu kurz", ["Dieser Text hat nur " + daten.luecken.length + " Lücken und reicht nicht für eine Gruppe mit " + adresse.n + " Personen. Bitte die Lehrkraft informieren."]);
+    return;
+  }
+  return gruppeHolen(adresse).then(function(gruppe){ spielStarten(daten, adresse, gruppe); });
+}).catch(function(err){
+  if (err.status === 404) meldungZeigen("Text nicht gefunden", ["Diesen Text gibt es nicht (mehr). Bitte den QR-Code erneut scannen oder die Lehrkraft fragen."]);
+  else if (err.status === 429) meldungZeigen("Zu viele Anfragen", ["Der Server ist gerade ausgelastet. Bitte eine Minute warten und die Seite neu laden."]);
+  else if (err.status === 0) meldungZeigen("Keine Verbindung", ["Der Text konnte nicht geladen werden. Bitte Internetverbindung prüfen und die Seite neu laden."]);
+  else if (err.status) meldungZeigen("Serverfehler", ["Der Text konnte nicht geladen werden (" + err.status + "). Bitte die Seite neu laden; wenn es weiter nicht klappt, die Lehrkraft informieren."]);
+  else { meldungZeigen("Fehler", ["Beim Starten ist ein unerwarteter Fehler aufgetreten. Bitte die Seite neu laden."]); throw err; }
+});
+})();
+</script>
+</body>
+</html>
