@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 3.1 – 04.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 3.4 – 05.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -175,10 +175,11 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
     <div class="knoepfe" style="margin:0 0 12px" id="qrZurueck"><button class="btn" type="button" id="qrZurueckKnopf">← Zurück zu „Meine Texte“</button></div>
     <div class="karte" id="qrSteuerung">
       <h2 id="qrTitel"></h2>
-      <p class="unter">QR-Codes für die Schülerseite. Alle Gruppen bekommen dieselben Codes; die Gruppennummer steht nur auf dem Ausdruck.</p>
+      <p class="unter" id="qrErklaerung"></p>
       <div class="reihe">
+        <div><label for="qrArt">Art</label><select id="qrArt"><option value="echtzeit" selected>Echtzeit (jede Gruppe eigene Codes)</option><option value="einfach">ohne Echtzeit (alle Gruppen gleiche Codes)</option></select></div>
         <div><label for="qrN">Gruppengröße</label><select id="qrN"><option value="1">1 = Übung (allein)</option><option value="2" selected>2 Schüler (A, B)</option><option value="3">3 Schüler (A–C)</option><option value="4">4 Schüler (A–D)</option></select></div>
-        <div><label for="qrAnzahl">Anzahl Gruppen in der PDF</label><input id="qrAnzahl" type="number" min="1" max="20" value="6"></div>
+        <div><label for="qrAnzahl">Anzahl Gruppen in der PDF</label><input id="qrAnzahl" type="number" min="1" max="35" value="6"></div>
       </div>
       <div class="meldung warnung" id="qrVerteilung" hidden></div>
       <div class="meldung warnung" id="qrLokal" hidden></div>
@@ -186,7 +187,9 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
         <button class="btn primaer" type="button" id="qrPdf">PDF öffnen (neuer Tab)</button>
         <button class="btn" type="button" id="qrVollbild">Vollbild (Beamer)</button>
         <button class="btn" type="button" id="qrLinksKopieren">Links kopieren (Moodle/Teams)</button>
+        <button class="btn gefahr" type="button" id="qrLeeren">Eingaben für neue Klasse leeren</button>
       </div>
+      <div class="meldung" id="qrLeerenMeldung" hidden></div>
       <div class="meldung" id="qrPdfMeldung" hidden></div>
       <p class="unter" style="margin:8px 0 0">Die PDF enthält je Gruppe einen gestrichelt umrandeten Block zum Ausschneiden (4 Gruppen je A4-Seite). Drucken oder Speichern im PDF-Tab. Am Rechner öffnet ein Klick auf Code oder „Rolle …“ den Lückentext.</p>
       <div class="links" id="qrLinks" style="margin-top:10px;font-size:14px"></div>
@@ -198,7 +201,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
   <p class="leer" id="laden">Wird geladen …</p>
 </main>
 
-<footer>Lehrerseite · Version <span id="version"></span> · 04.12.2026</footer>
+<footer>Lehrerseite · Version <span id="version"></span> · 05.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
 <script src="logik.js?v=3.1"></script>
@@ -211,7 +214,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.1",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "3.4",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -429,9 +432,12 @@ function listeZeichnen(){
     vorschau.href = "index.html?text=" + encodeURIComponent(t.id) + "&n=1";
     vorschau.target = "_blank";
     vorschau.rel = "noopener";
+    var leeren = el("button", "btn klein", "Eingaben leeren"); leeren.type = "button";
+    leeren.title = "Eingaben und Prüfversuche aller Echtzeit-Gruppen zu diesem Text löschen (für eine neue Klasse)";
+    leeren.addEventListener("click", function(){ leerenAbfrage(tr, t); });
     var loeschen = el("button", "btn klein gefahr", "Löschen"); loeschen.type = "button";
     loeschen.addEventListener("click", function(){ loeschAbfrage(tr, t); });
-    [qr, bearbeiten, vorschau, loeschen].forEach(function(k){ tdAktion.appendChild(k); });
+    [qr, bearbeiten, vorschau, leeren, loeschen].forEach(function(k){ tdAktion.appendChild(k); });
     tr.appendChild(tdAktion);
     liste.appendChild(tr);
   });
@@ -458,6 +464,61 @@ function loeschAbfrage(tr, t){
         if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
         meldung($("textmeldung"), "fehler", "Löschen fehlgeschlagen: " + fehlertext(err));
       });
+  });
+  td.appendChild(ja); td.appendChild(nein);
+  warn.appendChild(td);
+  tr.parentNode.insertBefore(warn, tr.nextSibling);
+}
+
+/* =====================================================================
+   BAUSTEIN: Eingaben für neue Klasse leeren (Version 3, Echtzeit)
+   Löscht alle Gruppen zu einem Text; PocketBase löscht deren Eingaben mit
+   (Bezug mit „beim Löschen mitlöschen“). Regel `gruppen` Delete: nur die
+   Lehrkraft, der der Text gehört. Schüler mit geöffneter Seite sehen
+   „Gruppe zurückgesetzt“; beim nächsten Scan entsteht die Gruppe neu.
+   ===================================================================== */
+function eingabenLeeren(t){
+  var geloescht = 0;
+  function seite(){
+    return api("GET", "/api/collections/gruppen/records?text=" + encodeURIComponent(t.id) + "&perPage=200&fields=id");
+  }
+  function weiter(antwort){
+    if (!antwort.items.length) return geloescht;
+    return antwort.items.reduce(function(kette, g){
+      return kette.then(function(){
+        return api("DELETE", "/api/collections/gruppen/records/" + encodeURIComponent(g.id)).then(function(){ geloescht++; });
+      });
+    }, Promise.resolve()).then(seite).then(weiter);
+  }
+  return seite().then(weiter).catch(function(err){ err.geloescht = geloescht; throw err; });
+}
+function leerenErgebnis(box, t, anzahl){
+  meldung(box, "ok", anzahl
+    ? "Eingaben zu „" + t.titel + "“ geleert (" + anzahl + (anzahl === 1 ? " Gruppe)." : " Gruppen).") + " Die QR-Codes bleiben gültig."
+    : "Zu „" + t.titel + "“ gibt es keine Eingaben – nichts zu leeren.");
+}
+function leerenFehler(box, err){
+  if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
+  meldung(box, "fehler", "Leeren fehlgeschlagen" + (err.geloescht ? " (" + err.geloescht + " Gruppen waren schon geleert)" : "") + ": " + fehlertext(err) + " Bitte erneut versuchen.");
+}
+var LEEREN_FRAGE = " – alle Eingaben und Prüfversuche aller Echtzeit-Gruppen löschen? Schüler, die die Seite gerade geöffnet haben, sehen „Gruppe zurückgesetzt“. Die QR-Codes bleiben gültig. ";
+function leerenAbfrage(tr, t){
+  if (tr.nextSibling && tr.nextSibling.classList && tr.nextSibling.classList.contains("warnung")) return;
+  var warn = el("tr", "warnung"), td = el("td");
+  td.colSpan = 6;
+  td.appendChild(document.createTextNode("„" + t.titel + "“ (" + t.kennung + ")" + LEEREN_FRAGE));
+  var ja = el("button", "btn klein gefahr primaer", "Eingaben leeren"); ja.type = "button";
+  var nein = el("button", "btn klein", "Abbrechen"); nein.type = "button";
+  nein.addEventListener("click", function(){ warn.remove(); });
+  ja.addEventListener("click", function(){
+    ja.disabled = true; nein.disabled = true;
+    eingabenLeeren(t).then(function(anzahl){
+      warn.remove();
+      leerenErgebnis($("textmeldung"), t, anzahl);
+    }, function(err){
+      warn.remove();
+      leerenFehler($("textmeldung"), err);
+    });
   });
   td.appendChild(ja); td.appendChild(nein);
   warn.appendChild(td);
@@ -627,6 +688,7 @@ $("speichern").addEventListener("click", function(){
 // Adresse der Schülerseite im selben Ordner (lokal: localhost, online: GitHub Pages;
 // funktioniert auch, wenn die Seite als …/lehrer ohne „.html“ aufgerufen wird)
 function schuelerBasis(){ return new URL("index.html", location.href).href; }
+function gruppeBasis(){ return new URL("gruppe.html", location.href).href; }
 
 function linksZeigen(id){
   var basis = schuelerBasis();
@@ -728,34 +790,41 @@ function svgEl(tag, attr){
 // Geometrie eines QR-Codes mit Mittelfeld (gemeinsam für Bildschirm und PDF).
 // Koordinaten in Modulen, Ursprung oben links, einschließlich Ruhezone (rand).
 // balken: dunkle Module zeilenweise zu waagerechten Streifen zusammengefasst [x, y, länge]
-function qrGeometrie(inhalt){
+// breit: Mittelfeld für mehrere Zeichen (z. B. „35A“, Echtzeit) 1,5-mal so breit (≈ 9 % statt ≈ 6 %
+// der Fläche; Fehlerkorrektur H verkraftet bis ca. 30 %)
+function qrGeometrie(inhalt, breit){
   var code = qrcodegen.QrCode.encodeText(inhalt, qrcodegen.QrCode.Ecc.HIGH);
   var rand = 4, n = code.size, gesamt = n + 2 * rand;
   // Mittelfeld: ungerade Modulzahl, ca. ein Viertel der Kantenlänge (≈ 6 % der Fläche)
   var feld = Math.round(n * 0.24); if (feld % 2 === 0) feld += 1;
-  var f0 = (n - feld) / 2, f1 = f0 + feld;
+  var feldB = breit ? Math.round(feld * 1.5) : feld; if (feldB % 2 === 0) feldB += 1;
+  var fx0 = (n - feldB) / 2, fx1 = fx0 + feldB, f0 = (n - feld) / 2, f1 = f0 + feld;
   var balken = [];
   for (var y = 0; y < n; y++){
     var start = -1;
     for (var x = 0; x <= n; x++){
-      var dunkel = x < n && code.getModule(x, y) && !(x >= f0 && x < f1 && y >= f0 && y < f1);
+      var dunkel = x < n && code.getModule(x, y) && !(x >= fx0 && x < fx1 && y >= f0 && y < f1);
       if (dunkel && start < 0) start = x;
       if (!dunkel && start >= 0){ balken.push([start + rand, y + rand, x - start]); start = -1; }
     }
   }
-  return { gesamt: gesamt, balken: balken, feldX: f0 + rand, feld: feld };
+  return { gesamt: gesamt, balken: balken, feldX: fx0 + rand, feldY: f0 + rand, feldB: feldB, feld: feld };
+}
+// Schriftgröße für das Mittelfeld: höchstens 72 % der Feldhöhe, Text passt in 85 % der Feldbreite
+function qrZeichenGroesse(g, zeichen){
+  return Math.min(g.feld * 0.72, (g.feldB - 1.2) * 0.85 / pdfTextbreite(zeichen, 1, true));
 }
 
 // Zeichnet einen QR-Code als SVG; zeichen/farbe für das weiße Mittelfeld
 function qrSvg(inhalt, zeichen, farbe){
-  var g = qrGeometrie(inhalt);
+  var g = qrGeometrie(inhalt, zeichen.length > 1);
   var pfad = g.balken.map(function(b){ return "M" + b[0] + " " + b[1] + "h" + b[2] + "v1h-" + b[2] + "z"; });
   var svg = svgEl("svg", { viewBox: "0 0 " + g.gesamt + " " + g.gesamt, role: "img", "shape-rendering": "crispEdges" });
   svg.appendChild(svgEl("rect", { x: 0, y: 0, width: g.gesamt, height: g.gesamt, fill: "#fff" }));
   svg.appendChild(svgEl("path", { d: pfad.join(""), fill: "#000" }));
-  svg.appendChild(svgEl("rect", { x: g.feldX + 0.6, y: g.feldX + 0.6, width: g.feld - 1.2, height: g.feld - 1.2, rx: 1.5, fill: "#fff", stroke: farbe, "stroke-width": 0.8 }));
+  svg.appendChild(svgEl("rect", { x: g.feldX + 0.6, y: g.feldY + 0.6, width: g.feldB - 1.2, height: g.feld - 1.2, rx: 1.5, fill: "#fff", stroke: farbe, "stroke-width": 0.8 }));
   var t = svgEl("text", { x: g.gesamt / 2, y: g.gesamt / 2, "text-anchor": "middle", "dominant-baseline": "central",
-    "font-family": "Arial, Helvetica, sans-serif", "font-weight": "700", "font-size": g.feld * 0.72, fill: farbe });
+    "font-family": "Arial, Helvetica, sans-serif", "font-weight": "700", "font-size": qrZeichenGroesse(g, zeichen), fill: farbe });
   t.textContent = zeichen;
   svg.appendChild(t);
   return svg;
@@ -825,13 +894,13 @@ function pdfKopfFuss(kennung, seite, seitenZahl){
 
 // QR-Code als Formular (Koordinaten in Modulen, PDF-Ursprung unten links)
 function pdfQrForm(inhalt, zeichen, farbe){
-  var g = qrGeometrie(inhalt), G = g.gesamt;
+  var g = qrGeometrie(inhalt, zeichen.length > 1), G = g.gesamt;
   var z = ["0 g"];
   g.balken.forEach(function(b){ z.push(b[0] + " " + (G - b[1] - 1) + " " + b[2] + " 1 re"); });
   z.push("f");
-  var fx = g.feldX + 0.6, fb = g.feld - 1.2;
-  z.push("1 g " + pdfFarbe(farbe, "RG") + " 0.8 w " + pdfZahl(fx) + " " + pdfZahl(G - fx - fb) + " " + pdfZahl(fb) + " " + pdfZahl(fb) + " re B");
-  var gr = g.feld * 0.72;
+  var fx = g.feldX + 0.6, fy = g.feldY + 0.6, fb = g.feldB - 1.2, fh = g.feld - 1.2;
+  z.push("1 g " + pdfFarbe(farbe, "RG") + " 0.8 w " + pdfZahl(fx) + " " + pdfZahl(G - fy - fh) + " " + pdfZahl(fb) + " " + pdfZahl(fh) + " re B");
+  var gr = qrZeichenGroesse(g, zeichen);
   z.push("BT /F2 " + pdfZahl(gr) + " Tf " + pdfFarbe(farbe, "rg") + " " +
     pdfZahl(G / 2 - pdfTextbreite(zeichen, gr, true) / 2) + " " + pdfZahl(G / 2 - gr * 0.36) + " Td " + pdfString(zeichen) + " Tj ET");
   return { groesse: G, inhalt: z.join("\n") };
@@ -875,14 +944,18 @@ function pdfBauen(dok){
 }
 
 
-// Liste der Codes für die gewählte Gruppengröße: [{name, zeichen, url}]
-function qrListe(n, t){
-  var basis = schuelerBasis(), id = (t || qrText).id;
-  if (n === 1) return [{ name: "Übung", zeichen: "Ü", url: basis + L.linkParameter(id, 1) }];
+// Liste der Codes für die gewählte Gruppengröße: [{name, zeichen, farbe, url}]
+// g (Gruppennummer, Version 3): Echtzeit-Seite gruppe.html, im Mittelfeld „3A“
+function qrListe(n, t, g){
+  var id = (t || qrText).id;
+  if (n === 1) return [{ name: "Übung", zeichen: "Ü", farbe: ROLLENFARBE["Ü"], url: schuelerBasis() + L.linkParameter(id, 1) }];
+  var basis = g ? gruppeBasis() : schuelerBasis();
   return L.ROLLEN.slice(0, n).map(function(r){
-    return { name: "Rolle " + r, zeichen: r, url: basis + L.linkParameter(id, n, r) };
+    return { name: "Rolle " + r, zeichen: (g || "") + r, farbe: ROLLENFARBE[r], url: basis + L.linkParameter(id, n, r, g) };
   });
 }
+// Echtzeit gewählt? (bei Übung n = 1 nie)
+function qrEchtzeit(){ return $("qrArt").value === "echtzeit" && Number($("qrN").value) > 1; }
 
 /* =====================================================================
    BAUSTEIN: Links kopieren (für Moodle, Teams, E-Mail)
@@ -892,11 +965,12 @@ function qrListe(n, t){
 function htmlSicher(text){
   return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-function linksTexte(t){
-  var zeilen = [1, 2, 3, 4].map(function(n){
-    return { name: n === 1 ? "Üben (allein)" : n + " Schüler", codes: qrListe(n, t) };
-  });
-  var titel = "Lückentext - " + t.titel;
+// echtzeit (optional): { n, anzahl } – Links je Gruppe für gruppe.html statt aller Gruppengrößen
+function linksTexte(t, echtzeit){
+  var zeilen = echtzeit
+    ? Array.apply(null, Array(echtzeit.anzahl)).map(function(x, i){ return { name: "Gruppe " + (i + 1), codes: qrListe(echtzeit.n, t, i + 1) }; })
+    : [1, 2, 3, 4].map(function(n){ return { name: n === 1 ? "Üben (allein)" : n + " Schüler", codes: qrListe(n, t) }; });
+  var titel = "Lückentext - " + t.titel + (echtzeit ? " (Echtzeit, " + echtzeit.n + " Schüler je Gruppe)" : "");
   // Herkunft: Nachname der Lehrkraft (letztes Wort des Kontonamens), Kennung, Programmversion
   var nachname = String((sitzung && sitzung.record && sitzung.record.name) || "").trim().split(/\s+/).pop();
   var herkunft = "(" + [nachname, t.kennung, "V" + KONFIG.version].filter(Boolean).join(" - ") + ")";
@@ -910,8 +984,8 @@ function linksTexte(t){
   }).join("\n") + "\n\n" + herkunft + "\n";
   return { html: html, text: text };
 }
-function linksKopieren(t, box){
-  var inhalt = linksTexte(t);
+function linksKopieren(t, box, echtzeit){
+  var inhalt = linksTexte(t, echtzeit);
   var hinweis = /\.github\.io$/.test(location.hostname) ? "" : " Achtung: Die Seite läuft nicht auf GitHub Pages – die Links zeigen auf " + location.host + " und funktionieren für Schüler nicht.";
   function geklappt(art){ meldung(box, hinweis ? "warnung" : "ok", "Links für „" + t.titel + "“ kopiert (" + art + "). In Moodle oder Teams mit Cmd + V bzw. Strg + V einfügen." + hinweis); }
   function vonHand(err){
@@ -934,16 +1008,23 @@ function linksKopieren(t, box){
 
 function qrFeld(c){
   var box = el("div", "qrfeld");
-  box.appendChild(qrSvg(c.url, c.zeichen, ROLLENFARBE[c.zeichen]));
+  box.appendChild(qrSvg(c.url, c.zeichen, c.farbe));
   var name = el("div", "rollenname", c.name);
-  name.style.color = ROLLENFARBE[c.zeichen];
+  name.style.color = c.farbe;
   box.appendChild(name);
   return box;
 }
 
 function qrZeichnen(){
-  var n = Number($("qrN").value);
-  var codes = qrListe(n);
+  var n = Number($("qrN").value), echtzeit = qrEchtzeit();
+  var codes = qrListe(n, null, echtzeit ? 1 : 0);
+  $("qrArt").disabled = n === 1;
+  $("qrLeeren").hidden = !echtzeit;
+  $("qrErklaerung").textContent = n === 1
+    ? "QR-Code für die Übung (allein, ohne Gruppe)."
+    : echtzeit
+      ? "Echtzeit: Jede Gruppe bekommt eigene Codes (Gruppennummer im Link, z. B. „3A“ in der Mitte). Die Gruppe sieht ihre Eingaben auf allen Geräten und prüft gemeinsam. Codes einmal drucken und wiederverwenden; vor einer neuen Klasse „Eingaben für neue Klasse leeren“."
+      : "Ohne Echtzeit (wie Version 2): Alle Gruppen bekommen dieselben Codes; die Gruppennummer steht nur auf dem Ausdruck. Jedes Gerät arbeitet für sich.";
 
   // Hinweis, wenn die Lücken nicht glatt aufgehen
   if (n > 1 && qrText.luecken % n !== 0){
@@ -967,23 +1048,31 @@ function qrZeichnen(){
   var aus = $("qrAusgabe");
   aus.textContent = "";
   var block = el("div", "qrgruppe");
-  block.appendChild(el("h3", null, "Vorschau (je Gruppe ein solcher Satz in der PDF)"));
+  block.appendChild(el("h3", null, echtzeit ? "Vorschau Gruppe 1 (in der PDF je Gruppe eigene Codes)" : "Vorschau (je Gruppe ein solcher Satz in der PDF)"));
   var reihe = el("div", "qrreihe");
   codes.forEach(function(c){ reihe.appendChild(qrFeld(c)); });
   block.appendChild(reihe);
   aus.appendChild(block);
 }
 
-function qrAnzahl(){ return Math.min(20, Math.max(1, Math.floor(Number($("qrAnzahl").value)) || 1)); }
+function qrAnzahl(){ return Math.min(L.GRUPPEN_MAX, Math.max(1, Math.floor(Number($("qrAnzahl").value)) || 1)); }
 
 // PDF: je Gruppe ein gestrichelt umrandeter Block (zum Ausschneiden), 4 Blöcke je A4-Seite
 function qrPdf(){
-  var n = Number($("qrN").value), anzahl = qrAnzahl(), codes = qrListe(n);
+  var n = Number($("qrN").value), anzahl = qrAnzahl(), echtzeit = qrEchtzeit();
   var RAND = PDF_RAND, CODE = 110, ABSTAND = 22, BLOCK = 178, LUECKE = 12;
   var breite = PDF_A4.b - 2 * RAND, jeSeite = Math.floor((PDF_A4.h - 2 * RAND + LUECKE) / (BLOCK + LUECKE));
-  var formen = {};
-  codes.forEach(function(c, i){ formen["Q" + i] = pdfQrForm(c.url, c.zeichen, ROLLENFARBE[c.zeichen]); });
-  var reiheBreite = codes.length * CODE + (codes.length - 1) * ABSTAND;
+  // Ohne Echtzeit ein Satz Codes für alle Gruppen; mit Echtzeit je Gruppe eigene Codes (Formularname mit Gruppe)
+  var formen = {}, saetze = {};
+  function satz(g){
+    var k = echtzeit ? g : 0;
+    if (!saetze[k]){
+      saetze[k] = qrListe(n, null, k);
+      saetze[k].forEach(function(c, i){ formen["Q" + k + "_" + i] = pdfQrForm(c.url, c.zeichen, c.farbe); });
+    }
+    return saetze[k];
+  }
+  var reiheBreite = (n === 1 ? 1 : n) * CODE + ((n === 1 ? 1 : n) - 1) * ABSTAND;
   var seitenZahl = Math.ceil(anzahl / jeSeite), seiten = [];
   for (var s = 0; s < seitenZahl; s++){
     var b = "", links = [];
@@ -991,12 +1080,12 @@ function qrPdf(){
       var g = s * jeSeite + k + 1, oben = RAND + k * (BLOCK + LUECKE);
       b += "0.6 G 0.6 w [4 3] 0 d " + pdfZahl(RAND) + " " + pdfZahl(PDF_A4.h - oben - BLOCK) + " " + pdfZahl(breite) + " " + pdfZahl(BLOCK) + " re S [] 0 d\n";
       b += pdfText(RAND + 12, oben + 20, 11, true, "#1a1a1a",
-        pdfKuerzen((n === 1 ? "Übung" : "Gruppe " + g) + " · " + qrText.titel, 11, true, breite - 24));
-      var x0 = RAND + (breite - reiheBreite) / 2;
+        pdfKuerzen((n === 1 ? "Übung" : "Gruppe " + g + (echtzeit ? " (Echtzeit)" : "")) + " · " + qrText.titel, 11, true, breite - 24));
+      var x0 = RAND + (breite - reiheBreite) / 2, codes = satz(g), satzNr = echtzeit ? g : 0;
       codes.forEach(function(c, i){
-        var x = x0 + i * (CODE + ABSTAND);
-        b += pdfForm("Q" + i, x, oben + 30, CODE, formen["Q" + i].groesse);
-        b += pdfTextMitte(x + CODE / 2, oben + 30 + CODE + 18, 12, true, ROLLENFARBE[c.zeichen], c.name);
+        var x = x0 + i * (CODE + ABSTAND), name = "Q" + satzNr + "_" + i;
+        b += pdfForm(name, x, oben + 30, CODE, formen[name].groesse);
+        b += pdfTextMitte(x + CODE / 2, oben + 30 + CODE + 18, 12, true, c.farbe, c.name);
         // Code und Beschriftung anklickbar: öffnet den Lückentext (z. B. am Rechner oder Beamer)
         links.push({ x: x, yOben: oben + 30, b: CODE, h: CODE + 24, url: c.url });
       });
@@ -1004,13 +1093,14 @@ function qrPdf(){
     b += pdfKopfFuss(qrText.kennung, s + 1, seitenZahl);
     seiten.push({ befehle: b, links: links });
   }
-  return pdfBauen({ titel: "QR-Codes " + qrText.kennung + (n === 1 ? " Übung" : " " + n + "er-Gruppen"), seiten: seiten, formen: formen });
+  return pdfBauen({ titel: "QR-Codes " + qrText.kennung + (n === 1 ? " Übung" : " " + n + "er-Gruppen" + (echtzeit ? " Echtzeit" : "")), seiten: seiten, formen: formen });
 }
 
 function qrOeffnen(t){
   if (!window.qrcodegen){ meldung($("textmeldung"), "fehler", "Die Datei qrcodegen-1.8.0.js konnte nicht geladen werden. Bitte die Seite neu laden."); return; }
   qrText = t;
   meldung($("qrPdfMeldung"), "", "");   // Link einer PDF zu einem anderen Text entfernen
+  meldung($("qrLeerenMeldung"), "", "");
   $("qrTitel").textContent = "QR-Codes: " + t.titel + " (" + t.kennung + ")";
   qrZeichnen();
   $("bereichTexte").hidden = true;
@@ -1034,9 +1124,9 @@ $("qrVollbild").addEventListener("click", function(){
   var zu = el("button", "btn", "Schließen (Esc)"); zu.type = "button";
   zu.addEventListener("click", qrVollbildSchliessen);
   voll.appendChild(zu);
-  voll.appendChild(el("h2", null, qrText.titel));
+  voll.appendChild(el("h2", null, qrText.titel + (qrEchtzeit() ? " – Gruppe 1" : "")));
   var reihe = el("div", "qrreihe");
-  qrListe(Number($("qrN").value)).forEach(function(c){ reihe.appendChild(qrFeld(c)); });
+  qrListe(Number($("qrN").value), null, qrEchtzeit() ? 1 : 0).forEach(function(c){ reihe.appendChild(qrFeld(c)); });
   voll.appendChild(reihe);
   voll.hidden = false;
   if (voll.requestFullscreen){
@@ -1047,6 +1137,7 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("
 document.addEventListener("fullscreenchange", function(){ if (!document.fullscreenElement && !$("qrVoll").hidden) qrVollbildSchliessen(); });
 
 $("qrN").addEventListener("change", function(){ qrZeichnen(); qrPdfLinkAktualisieren(); });
+$("qrArt").addEventListener("change", function(){ qrZeichnen(); qrPdfLinkAktualisieren(); });
 $("qrAnzahl").addEventListener("input", qrPdfLinkAktualisieren);
 // Dateiname aus Teilen: im Dateisystem verbotene Zeichen entfernen, Länge begrenzen
 function pdfDateiname(teile){
@@ -1087,7 +1178,7 @@ function pdfOeffnen(erzeugen, box, dateiname){
 }
 function qrPdfDateiname(){
   var n = Number($("qrN").value);
-  return pdfDateiname(["Lückentext QR-Codes " + (n === 1 ? "Übung" : n + " Schüler"), qrText.titel]);
+  return pdfDateiname(["Lückentext QR-Codes " + (n === 1 ? "Übung" : (qrEchtzeit() ? "Echtzeit " : "") + n + " Schüler"), qrText.titel]);
 }
 // Wurde für diesen Text schon eine QR-PDF geöffnet, wird sie nach Änderung von
 // Gruppengröße oder Anzahl im Hintergrund neu erzeugt (ohne neuen Tab) und der
@@ -1103,7 +1194,26 @@ function qrPdfLinkAktualisieren(){
     if (a.hasAttribute("download")){ a.download = name; a.textContent = name; }
   });
 }
-$("qrLinksKopieren").addEventListener("click", function(){ linksKopieren(qrText, $("qrPdfMeldung")); });
+$("qrLinksKopieren").addEventListener("click", function(){
+  linksKopieren(qrText, $("qrPdfMeldung"), qrEchtzeit() ? { n: Number($("qrN").value), anzahl: qrAnzahl() } : null);
+});
+// Eingaben leeren im QR-Bereich: Bestätigung über zweiten Klick (wie „Wirklich?“), Ergebnis in qrLeerenMeldung
+var qrLeerenTimer = null;
+$("qrLeeren").addEventListener("click", function(){
+  var knopf = $("qrLeeren"), box = $("qrLeerenMeldung"), t = qrText;
+  if (!qrLeerenTimer){
+    meldung(box, "warnung", "„" + t.titel + "“" + LEEREN_FRAGE + "Zum Bestätigen erneut auf „Wirklich leeren?“ klicken.");
+    knopf.textContent = "Wirklich leeren?";
+    qrLeerenTimer = setTimeout(function(){ knopf.textContent = "Eingaben für neue Klasse leeren"; qrLeerenTimer = null; meldung(box, "", ""); }, 6000);
+    return;
+  }
+  clearTimeout(qrLeerenTimer); qrLeerenTimer = null;
+  knopf.textContent = "Eingaben für neue Klasse leeren";
+  knopf.disabled = true;
+  meldung(box, "", "Wird geleert …");
+  eingabenLeeren(t).then(function(anzahl){ knopf.disabled = false; leerenErgebnis(box, t, anzahl); },
+                         function(err){ knopf.disabled = false; leerenFehler(box, err); });
+});
 $("linksUnten").addEventListener("click", function(){ linksKopieren(gespeicherterText, $("speichermeldung")); });
 $("qrPdf").addEventListener("click", function(){ pdfOeffnen(qrPdf, $("qrPdfMeldung"), qrPdfDateiname()); });
 

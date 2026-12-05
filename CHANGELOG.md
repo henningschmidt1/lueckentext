@@ -1,5 +1,20 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.4 – 05.12.2026
+
+Lehrerseite für die Echtzeit in der Gruppe. Damit ist `gruppe.html` über QR-Codes und Links erreichbar. `index.html`, `gruppe.html`, `logik.js` unverändert.
+
+### Neu
+- QR-Codes: Auswahl „Art“ – „Echtzeit (jede Gruppe eigene Codes)“ (Voreinstellung) oder „ohne Echtzeit (alle Gruppen gleiche Codes)“ wie in Version 2. Bei Übung (1 Schüler) immer ohne Echtzeit.
+- Echtzeit: je Gruppe eigene Codes auf `gruppe.html` mit Gruppennummer im Link (`&g=…`); im Mittelfeld Gruppe und Rolle, z. B. „3A“. Das Mittelfeld ist dafür 1,5-mal so breit (ca. 9 % der Codefläche, Fehlerkorrektur H). Vorschau und Vollbild zeigen Gruppe 1; die PDF enthält je Gruppe eigene Codes, Überschrift „Gruppe 3 (Echtzeit)“.
+- Anzahl Gruppen bis 35 (vorher 20).
+- „Links kopieren“ im QR-Bereich bei Echtzeit: Links je Gruppe („Gruppe 1: Rolle A · Rolle B …“) für die gewählte Gruppengröße und Anzahl. Ohne Echtzeit und in Schritt 4 unverändert (alle Gruppengrößen).
+- „Eingaben für neue Klasse leeren“: in „Meine Texte“ je Text („Eingaben leeren“, mit Bestätigungszeile) und im QR-Bereich bei Echtzeit (Bestätigung durch zweiten Klick). Löscht alle Gruppen zum Text samt Eingaben und Prüfversuchen; die QR-Codes bleiben gültig, beim nächsten Scan entsteht die Gruppe neu. Meldung mit Anzahl der geleerten Gruppen.
+- Browser-Test `Tests/test_3.4_lehrer.py` (OneDrive; Server nachgebildet, keine Anmeldung nötig): 28 Prüfungen, darunter Auslesen der QR-Codes der PDF mit einem QR-Decoder (auch „35D“).
+
+### Behoben
+- (während der Entwicklung) PDF ohne Echtzeit: überschriebene Schleifenvariable führte zu einer Endlosschleife; vor der Auslieferung behoben und durch den Browser-Test abgedeckt.
+
 ## Version 3.3 – 04.12.2026
 
 Gemeinsames Prüfen in `gruppe.html` (Pflichtenheft 3a). Weiterhin nicht verlinkt; `index.html`, `lehrer.html`, `logik.js` unverändert.
