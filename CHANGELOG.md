@@ -17,7 +17,7 @@ Fächerliste je Schule und Filter nach Fach (Pflichtenheft, Offene Punkte Versio
 
 ## Version 3.12 – 11.12.2026 (nur Datenbank und Server)
 
-Import `pocketbase_import_3.12_faecher.json`: neue Sammlung `faecher` (Name, Schule; Name je Schule eindeutig ohne Groß-/Kleinschreibung; lesen und anlegen alle Lehrkräfte der Schule, umbenennen und löschen nur Admin) und Feld `texte.fach_id` (Bezug auf `faecher`, freiwillig; `texte.fach` bleibt). Hook `lueckentext_faecher.pb.js`: Löschen nur ohne Texte; Routen `/api/lueckentext/faecher/zusammenlegen` und `/api/lueckentext/faecher/uebernehmen` (nur Admin; ändern `texte` per SQL, „Geändert“ bleibt). Regeltest `Tests/test_3.12_faecher_regeln.py` (OneDrive). Dateien nicht im Repository.
+Import `pocketbase_import_3.12_faecher.json`: neue Sammlung `faecher` (Name, Schule; Name je Schule eindeutig ohne Groß-/Kleinschreibung; lesen und anlegen alle Lehrkräfte der Schule, umbenennen und löschen nur Admin) und Feld `texte.fach_id` (Bezug auf `faecher`, freiwillig; `texte.fach` bleibt). Hook `lueckentext_faecher.pb.js`: Löschen nur ohne Texte; `texte.fach_id` nur mit einem Fach derselben Schule (Anlegen und Ändern, Hinweis Server-Chat); Routen `/api/lueckentext/faecher/zusammenlegen` und `/api/lueckentext/faecher/uebernehmen` (nur Admin; ändern `texte` per SQL, „Geändert“ bleibt). Regeltest `Tests/test_3.12_faecher_regeln.py` (OneDrive). Dateien nicht im Repository.
 
 ## Version 3.11 – 11.12.2026
 
