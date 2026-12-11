@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 3.7 – 11.12.2026 -->
+<!-- Testseite für logik.js – Version 3.9 – 11.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=3.7"></script>
+<script src="logik.js?v=3.9"></script>
 <script>
 (function(){
 "use strict";
@@ -190,6 +190,17 @@ function testen(L){
   pruefe("3.7 Startpasswort: ohne i, l, o, I, O, 0, 1", /[iloIO01]/.test(L.startpasswort(Array.from({ length: 220 }, function(_, k){ return k; })) || ""), false);
   pruefe("3.7 Texte je Konto", L.texteZaehlen([{ besitzer: "a" }, { besitzer: "b" }, { besitzer: "a" }]), { a: 2, b: 1 });
   pruefe("3.7 Texte je Konto: leer", L.texteZaehlen([]), {});
+
+  // --- Version 3.9: Kopie eines freigegebenen Textes ---
+  pruefe("3.9 Kopie: Kennung frei → unverändert", L.kennungFuerKopie("bwl-01", ["bwl-02"]), "bwl-01");
+  pruefe("3.9 Kopie: Kennung belegt → -kopie", L.kennungFuerKopie("bwl-01", ["bwl-01"]), "bwl-01-kopie");
+  pruefe("3.9 Kopie: -kopie belegt → -kopie2", L.kennungFuerKopie("bwl-01", ["bwl-01", "bwl-01-kopie"]), "bwl-01-kopie2");
+  pruefe("3.9 Kopie: -kopie2 belegt → -kopie3", L.kennungFuerKopie("bwl-01", ["bwl-01", "bwl-01-kopie", "bwl-01-kopie2"]), "bwl-01-kopie3");
+  var lang = "a234567890b234567890c234567890d234567890";
+  var k = L.kennungFuerKopie(lang, [lang]);
+  pruefe("3.9 Kopie: lange Kennung gekürzt auf 40 Zeichen", [k.length, /-kopie$/.test(k), L.kennungGueltig(k)], [40, true, true]);
+  pruefe("3.9 Kopie: kein doppelter Bindestrich nach Kürzen", L.kennungFuerKopie("a23456789012345678901234567890123-xyz", ["a23456789012345678901234567890123-xyz"]), "a23456789012345678901234567890123-kopie");
+  pruefe("3.9 Kopie: leere Liste", L.kennungFuerKopie("x1", []), "x1");
 }
 
 function anzeigen(){

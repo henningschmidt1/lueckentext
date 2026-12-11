@@ -1,5 +1,36 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.9 – 11.12.2026
+
+Lehrerseite: Texte freigeben und als eigenen Text kopieren (Pflichtenheft Punkt 10). Voraussetzung: Datenbank 3.8.
+
+### Neu
+- „Meine Texte“: Spalte „Freigabe“ mit Kästchen „Schule“ je Text; wird sofort gespeichert. Bei einem Fehler springt das Kästchen zurück und eine Meldung erscheint. Zurücknehmen der Freigabe lässt bereits erstellte Kopien bestehen.
+- Neue Liste „Freigegebene Texte“ unter „Meine Texte“: Texte anderer Lehrkräfte der eigenen Schule mit Freigabe (Titel, Fach, Klasse, Lücken, Datum), mit „Vorschau“ und „Als eigenen Text kopieren“; ohne Bearbeiten, Löschen und QR-Codes. Die Suche gilt für beide Listen.
+- „Als eigenen Text kopieren“: neuer Datensatz mit Inhalt und Angaben des Originals, Besitzer und Schule der eigenen Sitzung, Freigabe aus. Kennung wie im Original; ist sie bei der Lehrkraft schon vergeben, „-kopie“, „-kopie2“ … Die Kopie erscheint sofort unter „Meine Texte“.
+- `logik.js`: `kennungFuerKopie(kennung, vorhandene)`; `test.html` mit 7 neuen Tests (101). `logik.js?v=3.9` in allen Seiten.
+- Browser-Test `Tests/test_3.9_lehrer.py` (OneDrive; Server nachgebildet): 26 Prüfungen.
+
+### Geändert
+- Leerzeilen der Tabellen über eine Funktion `zeile(text, spalten)` (vorher eigene Funktion für das Kollegium); Vorschau-Link über `vorschauLink`.
+- `Tests/test_3.7_lehrer.py`: Prüfung der Fußzeile akzeptiert jede Version 3.x.
+
+### Offen
+- Auf dem Handy ist die Tabelle „Meine Texte“ durch die zusätzliche Spalte etwas breiter als der Bildschirm (Lehrerseite wird überwiegend am PC genutzt).
+
+## Version 3.8 – 11.12.2026 (nur Datenbank)
+
+Sammlung `texte` für Punkt 10 (Import `pocketbase_import_3.8_freigabe.json`, OneDrive; nicht im Repository).
+
+### Neu
+- Felder `freigabe_schule` und `freigabe_alle` (Ja/Nein, voreingestellt Nein).
+- List-Regel: zusätzlich Texte der eigenen Schule mit `freigabe_schule` und Texte mit `freigabe_alle`.
+- Anlegen und Ändern: `freigabe_alle = true` abgelehnt (wird erst in Version 5 wirksam).
+
+### Geändert
+- Kennung eindeutig je Lehrkraft (Index über `besitzer` und `kennung`) statt im ganzen System.
+- Regeltest `Tests/test_3.8_freigabe_regeln.py` (OneDrive): 18 von 19 bestanden; der Fehlschlag lag am Testskript (PocketBase antwortet bei nicht erfüllter Update-Regel mit 404), korrigiert.
+
 ## Version 3.7 – 11.12.2026
 
 Lehrerseite für den Adminbereich (Pflichtenheft Punkt 9). Voraussetzung: Datenbank und Hook aus 3.6 (Import `pocketbase_import_3.6_admin.json`, Hook `lueckentext_users.pb.js`, eingespielt 11.12.2026). `gruppe.html` und `index.html` nur mit neuer `logik.js`-Version (`?v=3.7`).

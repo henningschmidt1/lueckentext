@@ -69,6 +69,9 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
 /* Version 3.7: Kollegium, Startpasswort */
 .startpw{display:inline-block;white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:700;letter-spacing:1px;background:#fff;border:1px solid var(--ok);border-radius:6px;padding:2px 10px;margin:0 6px;user-select:all}
 td.email{word-break:break-all}
+/* Version 3.9: Freigabe */
+label.freigabe{display:inline-flex;align-items:center;gap:4px;margin:0;font-weight:400;font-size:14px;cursor:pointer}
+label.freigabe input{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -97,7 +100,7 @@ td.email{word-break:break-all}
   <section id="bereichTexte" hidden>
     <div class="karte">
       <h2>Meine Texte</h2>
-      <p class="unter">Gespeicherte Lückentexte. „Vorschau“ öffnet den Text als Übung in einem neuen Tab.</p>
+      <p class="unter">Gespeicherte Lückentexte. „Vorschau“ öffnet den Text als Übung in einem neuen Tab. „Schule“ gibt den Text für Kolleginnen und Kollegen Ihrer Schule zum Kopieren frei.</p>
       <div class="knoepfe" style="margin:0 0 12px">
         <button class="btn primaer" type="button" id="neuerText">+ Neuer Text</button>
         <input type="search" id="suche" placeholder="Suchen (Kennung, Titel, Fach) …" style="max-width:300px">
@@ -105,8 +108,17 @@ td.email{word-break:break-all}
       </div>
       <div class="meldung" id="textmeldung" hidden></div>
       <table>
-        <thead><tr><th>Kennung</th><th>Titel</th><th class="nebensache">Fach</th><th class="zahl nebensache">Lücken</th><th class="nebensache">Geändert</th><th>Aktionen</th></tr></thead>
+        <thead><tr><th>Kennung</th><th>Titel</th><th class="nebensache">Fach</th><th class="zahl nebensache">Lücken</th><th class="nebensache">Geändert</th><th>Freigabe</th><th>Aktionen</th></tr></thead>
         <tbody id="textliste"></tbody>
+      </table>
+    </div>
+    <div class="karte">
+      <h2>Freigegebene Texte</h2>
+      <p class="unter">Texte von Kolleginnen und Kollegen Ihrer Schule, die für die Schule freigegeben sind. „Als eigenen Text kopieren“ legt eine eigene Kopie unter „Meine Texte“ an; Änderungen am Original wirken sich nicht auf die Kopie aus.</p>
+      <div class="meldung" id="freimeldung" hidden></div>
+      <table>
+        <thead><tr><th>Titel</th><th class="nebensache">Fach</th><th class="nebensache">Klasse</th><th class="zahl nebensache">Lücken</th><th class="nebensache">Geändert</th><th>Aktionen</th></tr></thead>
+        <tbody id="freiliste"></tbody>
       </table>
     </div>
   </section>
@@ -250,7 +262,7 @@ td.email{word-break:break-all}
 <footer>Lehrerseite · Version <span id="version"></span> · 11.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
-<script src="logik.js?v=3.7"></script>
+<script src="logik.js?v=3.9"></script>
 <script src="qrcodegen-1.8.0.js"></script>
 <script>
 (function(){
@@ -260,7 +272,7 @@ td.email{word-break:break-all}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.7",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "3.9",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -433,13 +445,16 @@ function start(){
    ===================================================================== */
 var texte = [];
 
+var freieTexte = [];
+var SPALTEN_TEXTE = 7, SPALTEN_FREI = 6;
+
 function texteLaden(){
   meldung($("textmeldung"), "", "");
   $("textliste").textContent = "";
-  $("textliste").appendChild(zeile("Texte werden geladen …"));
+  $("textliste").appendChild(zeile("Texte werden geladen …", SPALTEN_TEXTE));
   // Nur eigene Texte: Admins dürfen laut List-Regel auch Texte der Kollegen lesen (Version 3.6), die gehören nicht hierher
   var filter = encodeURIComponent('besitzer = "' + sitzung.record.id + '"');
-  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&filter=" + filter + "&fields=id,kennung,titel,fach,luecken,updated")
+  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&filter=" + filter + "&fields=id,kennung,titel,fach,luecken,updated,freigabe_schule")
     .then(function(antwort){
       texte = antwort.items || [];
       listeZeichnen();
@@ -449,11 +464,12 @@ function texteLaden(){
       $("textliste").textContent = "";
       meldung($("textmeldung"), "fehler", fehlertext(err));
     });
+  freieTexteLaden();
 }
 
-function zeile(text){
+function zeile(text, spalten){
   var tr = el("tr"), td = el("td", "leer", text);
-  td.colSpan = 6;
+  td.colSpan = spalten;
   tr.appendChild(td);
   return tr;
 }
@@ -465,8 +481,8 @@ function listeZeichnen(){
   var treffer = texte.filter(function(t){
     return !suche || [t.kennung, t.titel, t.fach].join(" ").toLowerCase().indexOf(suche) !== -1;
   });
-  if (!texte.length){ liste.appendChild(zeile("Noch keine Texte vorhanden.")); return; }
-  if (!treffer.length){ liste.appendChild(zeile("Kein Text passt zur Suche.")); return; }
+  if (!texte.length){ liste.appendChild(zeile("Noch keine Texte vorhanden.", SPALTEN_TEXTE)); return; }
+  if (!treffer.length){ liste.appendChild(zeile("Kein Text passt zur Suche.", SPALTEN_TEXTE)); return; }
   treffer.forEach(function(t){
     var tr = el("tr");
     var tdKennung = el("td"); tdKennung.appendChild(el("span", "code", t.kennung));
@@ -475,15 +491,15 @@ function listeZeichnen(){
     tr.appendChild(el("td", "nebensache", t.fach || ""));
     tr.appendChild(el("td", "zahl nebensache", String(t.luecken)));
     tr.appendChild(el("td", "nebensache", datumDeutsch(t.updated)));
+    var tdFrei = el("td");
+    tdFrei.appendChild(freigabeKaestchen(t));
+    tr.appendChild(tdFrei);
     var tdAktion = el("td");
     var qr = el("button", "btn klein", "QR-Codes"); qr.type = "button";
     qr.addEventListener("click", function(){ qrOeffnen(t); });
     var bearbeiten = el("button", "btn klein", "Bearbeiten"); bearbeiten.type = "button";
     bearbeiten.addEventListener("click", function(){ bearbeitenOeffnen(t.id, bearbeiten); });
-    var vorschau = el("a", "btn klein", "Vorschau");
-    vorschau.href = "index.html?text=" + encodeURIComponent(t.id) + "&n=1";
-    vorschau.target = "_blank";
-    vorschau.rel = "noopener";
+    var vorschau = vorschauLink(t.id);
     var leeren = el("button", "btn klein", "Eingaben leeren"); leeren.type = "button";
     leeren.title = "Eingaben und Prüfversuche aller Echtzeit-Gruppen zu diesem Text löschen (für eine neue Klasse)";
     leeren.addEventListener("click", function(){ leerenAbfrage(tr, t); });
@@ -493,6 +509,111 @@ function listeZeichnen(){
     tr.appendChild(tdAktion);
     liste.appendChild(tr);
   });
+}
+
+/* =====================================================================
+   BAUSTEIN: Texte freigeben und als eigenen Text kopieren (Version 3.9)
+   Regeln `texte` (Import 3.8): Kolleginnen und Kollegen derselben Schule sehen Texte mit freigabe_schule;
+   ändern darf nur die besitzende Lehrkraft. freigabe_alle („alle Schulen“) erst ab Version 5.
+   ===================================================================== */
+function vorschauLink(id){
+  var a = el("a", "btn klein", "Vorschau");
+  a.href = "index.html?text=" + encodeURIComponent(id) + "&n=1";
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+function freigabeKaestchen(t){
+  var label = el("label", "freigabe"), box = el("input");
+  box.type = "checkbox";
+  box.checked = t.freigabe_schule === true;
+  label.title = "Für Kolleginnen und Kollegen Ihrer Schule zum Kopieren freigeben";
+  label.appendChild(box);
+  label.appendChild(document.createTextNode("Schule"));
+  box.addEventListener("change", function(){
+    var neu = box.checked;
+    box.disabled = true;
+    api("PATCH", "/api/collections/texte/records/" + encodeURIComponent(t.id), { freigabe_schule: neu })
+      .then(function(){
+        t.freigabe_schule = neu;
+        meldung($("textmeldung"), "ok", "„" + t.titel + "“ ist " + (neu ? "jetzt für Ihre Schule freigegeben." : "nicht mehr freigegeben. Bereits erstellte Kopien bleiben bestehen."));
+      }, function(err){
+        box.checked = !neu;
+        if (sitzungAbgelaufen(err)) return;
+        meldung($("textmeldung"), "fehler", "Freigabe konnte nicht geändert werden: " + fehlertext(err));
+      })
+      .then(function(){ box.disabled = false; });
+  });
+  return label;
+}
+
+function freieTexteLaden(){
+  meldung($("freimeldung"), "", "");
+  $("freiliste").textContent = "";
+  $("freiliste").appendChild(zeile("Texte werden geladen …", SPALTEN_FREI));
+  var filter = encodeURIComponent('besitzer != "' + sitzung.record.id + '" && (freigabe_schule = true || freigabe_alle = true)');
+  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&filter=" + filter + "&fields=id,titel,fach,klasse,luecken,updated")
+    .then(function(antwort){
+      freieTexte = antwort.items || [];
+      freiZeichnen();
+    }, function(err){
+      if (sitzungAbgelaufen(err)) return;
+      $("freiliste").textContent = "";
+      meldung($("freimeldung"), "fehler", fehlertext(err));
+    });
+}
+function freiZeichnen(){
+  var suche = $("suche").value.trim().toLowerCase();
+  var liste = $("freiliste");
+  liste.textContent = "";
+  var treffer = freieTexte.filter(function(t){
+    return !suche || [t.titel, t.fach, t.klasse].join(" ").toLowerCase().indexOf(suche) !== -1;
+  });
+  if (!freieTexte.length){ liste.appendChild(zeile("Zurzeit sind keine Texte freigegeben.", SPALTEN_FREI)); return; }
+  if (!treffer.length){ liste.appendChild(zeile("Kein freigegebener Text passt zur Suche.", SPALTEN_FREI)); return; }
+  treffer.forEach(function(t){
+    var tr = el("tr");
+    tr.appendChild(el("td", null, t.titel));
+    tr.appendChild(el("td", "nebensache", t.fach || ""));
+    tr.appendChild(el("td", "nebensache", t.klasse || ""));
+    tr.appendChild(el("td", "zahl nebensache", String(t.luecken)));
+    tr.appendChild(el("td", "nebensache", datumDeutsch(t.updated)));
+    var tdAktion = el("td");
+    var kopieren = el("button", "btn klein", "Als eigenen Text kopieren"); kopieren.type = "button";
+    kopieren.addEventListener("click", function(){ textKopieren(t, kopieren); });
+    tdAktion.appendChild(vorschauLink(t.id));
+    tdAktion.appendChild(kopieren);
+    tr.appendChild(tdAktion);
+    liste.appendChild(tr);
+  });
+}
+
+// Neuer Datensatz mit Inhalt und Angaben des Originals; Besitzer und Schule der eigenen Sitzung, Freigaben aus.
+// Kennung: die des Originals, bei Belegung mit „-kopie“ (eindeutig je Lehrkraft seit Import 3.8)
+function textKopieren(t, knopf){
+  var box = $("freimeldung");
+  knopf.disabled = true;
+  meldung(box, "", "");
+  api("GET", "/api/collections/texte/records/" + encodeURIComponent(t.id))
+    .then(function(orig){
+      var kennung = L.kennungFuerKopie(orig.kennung, texte.map(function(x){ return x.kennung; }));
+      return api("POST", "/api/collections/texte/records", {
+        kennung: kennung, titel: orig.titel, fach: orig.fach, klasse: orig.klasse, thema: orig.thema,
+        schwierigkeit: orig.schwierigkeit, luecken: orig.luecken, woerter: orig.woerter, importtext: orig.importtext,
+        besitzer: sitzung.record.id, schule: sitzung.record.schule
+      }).then(function(kopie){
+        texteLaden();   // leert die Meldungen; deshalb erst danach die Erfolgsmeldung
+        meldung(box, "ok", "„" + kopie.titel + "“ wurde als eigener Text mit der Kennung „" + kopie.kennung + "“ angelegt und steht unter „Meine Texte“.");
+      });
+    })
+    .catch(function(err){
+      if (sitzungAbgelaufen(err)) return;
+      var feld = err.daten && err.daten.data && err.daten.data.kennung;
+      if (err.art === "ungueltig" && feld) meldung(box, "fehler", "Die Kennung für die Kopie ist bei Ihnen schon vergeben. Bitte „Aktualisieren“ und erneut kopieren.");
+      else if (err.art === "unbekannt") meldung(box, "fehler", "Der Text wurde inzwischen gelöscht.");
+      else meldung(box, "fehler", "Kopieren fehlgeschlagen: " + fehlertext(err));
+    })
+    .then(function(){ knopf.disabled = false; });
 }
 
 /* Bestätigungszeile unter einer Tabellenzeile (Löschen, Leeren, Kollegium).
@@ -523,7 +644,7 @@ function sitzungAbgelaufen(err){
 }
 
 function loeschAbfrage(tr, t){
-  abfrageZeile(tr, 6, "„" + t.titel + "“ (" + t.kennung + ") wirklich löschen? Gedruckte QR-Codes zu diesem Text werden ungültig.", "Endgültig löschen", function(){
+  abfrageZeile(tr, SPALTEN_TEXTE, "„" + t.titel + "“ (" + t.kennung + ") wirklich löschen? Gedruckte QR-Codes zu diesem Text werden ungültig.", "Endgültig löschen", function(){
     return api("DELETE", "/api/collections/texte/records/" + encodeURIComponent(t.id))
       .then(function(){
         texte = texte.filter(function(x){ return x.id !== t.id; });
@@ -569,7 +690,7 @@ function leerenFehler(box, err){
 }
 var LEEREN_FRAGE = " – alle Eingaben und Prüfversuche aller Echtzeit-Gruppen löschen? Schüler, die die Seite gerade geöffnet haben, sehen „Gruppe zurückgesetzt“. Die QR-Codes bleiben gültig.";
 function leerenAbfrage(tr, t){
-  abfrageZeile(tr, 6, "„" + t.titel + "“ (" + t.kennung + ")" + LEEREN_FRAGE, "Eingaben leeren", function(){
+  abfrageZeile(tr, SPALTEN_TEXTE, "„" + t.titel + "“ (" + t.kennung + ")" + LEEREN_FRAGE, "Eingaben leeren", function(){
     return eingabenLeeren(t).then(function(anzahl){
       leerenErgebnis($("textmeldung"), t, anzahl);
     }, function(err){
@@ -578,7 +699,7 @@ function leerenAbfrage(tr, t){
   });
 }
 
-$("suche").addEventListener("input", listeZeichnen);
+$("suche").addEventListener("input", function(){ listeZeichnen(); freiZeichnen(); });
 $("neuLaden").addEventListener("click", texteLaden);
 
 /* =====================================================================
@@ -1487,16 +1608,10 @@ $("kollegiumKnopf").addEventListener("click", function(){
 $("kollegiumZurueck").addEventListener("click", zurueckWechseln);
 $("kollegiumNeuLaden").addEventListener("click", kollegiumLaden);
 
-function kollegiumZeile(text){
-  var tr = el("tr"), td = el("td", "leer", text);
-  td.colSpan = 5;
-  tr.appendChild(td);
-  return tr;
-}
 function kollegiumLaden(){
   var liste = $("kollegiumListe");
   liste.textContent = "";
-  liste.appendChild(kollegiumZeile("Konten werden geladen …"));
+  liste.appendChild(zeile("Konten werden geladen …", 5));
   Promise.all([
     alleSeiten("/api/collections/users/records?perPage=200&sort=name,email&fields=id,name,email,admin,created"),
     alleSeiten("/api/collections/texte/records?perPage=500&fields=besitzer")
@@ -1513,7 +1628,7 @@ function kollegiumLaden(){
 function kollegiumZeichnen(){
   var liste = $("kollegiumListe");
   liste.textContent = "";
-  if (!kollegen.length){ liste.appendChild(kollegiumZeile("Keine Konten gefunden.")); return; }
+  if (!kollegen.length){ liste.appendChild(zeile("Keine Konten gefunden.", 5)); return; }
   kollegen.forEach(function(k){
     var tr = el("tr"), ich = k.id === sitzung.record.id;
     var name = (k.name || "(ohne Name)") + (ich ? " (Sie)" : "") + (k.admin ? " · Admin" : "");

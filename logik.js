@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 3.7 – 11.12.2026
+   Version 3.9 – 11.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -347,6 +347,20 @@ function texteZaehlen(texte){
   return z;
 }
 
+/* ---------- Version 3.9: Texte freigeben und kopieren ---------- */
+// Kennung für die Kopie eines freigegebenen Textes: die Original-Kennung, wenn sie bei der Lehrkraft frei ist,
+// sonst „-kopie“, „-kopie2“, „-kopie3“ … (höchstens 40 Zeichen; der Anfang wird bei Bedarf gekürzt)
+function kennungFuerKopie(kennung, vorhandene){
+  var belegt = {};
+  vorhandene.forEach(function(k){ belegt[k] = true; });
+  if (!belegt[kennung]) return kennung;
+  for (var i = 1; ; i++){
+    var zusatz = "-kopie" + (i === 1 ? "" : i);
+    var neu = kennung.slice(0, 40 - zusatz.length).replace(/-+$/, "") + zusatz;
+    if (!belegt[neu]) return neu;
+  }
+}
+
 window.LueckentextLogik = {
   ROLLEN: ROLLEN,
   norm: norm, mischen: mischen,
@@ -359,6 +373,6 @@ window.LueckentextLogik = {
   belegungAusEingaben: belegungAusEingaben, lueckeAnzeige: lueckeAnzeige, gefuellteLuecken: gefuellteLuecken,
   eingesetztVon: eingesetztVon, aufdeckenMoeglich: aufdeckenMoeglich, pruefenMoeglich: pruefenMoeglich,
   gruppeAuswerten: gruppeAuswerten, wortBenutzt: wortBenutzt,
-  startpasswort: startpasswort, texteZaehlen: texteZaehlen
+  startpasswort: startpasswort, texteZaehlen: texteZaehlen, kennungFuerKopie: kennungFuerKopie
 };
 })();
