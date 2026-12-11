@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 3.1 – 04.12.2026
+   Version 3.7 – 11.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -326,6 +326,27 @@ function wortBenutzt(belegung, rolle, wort){
   return belegung.some(function(e){ return e !== null && e.rolle === rolle && e.wert === wort; });
 }
 
+/* ---------- Version 3.7: Adminbereich (Kollegium) ---------- */
+// Zeichen für Startpasswörter ohne leicht verwechselbare Zeichen (i, l, o, I, O, 0, 1)
+var PASSWORT_ZEICHEN = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+// Startpasswort aus Zufallsbytes (0–255, z. B. crypto.getRandomValues), Form „abcd-efgh-jkmn“.
+// Bytes ab der Grenze werden verworfen, damit jedes Zeichen gleich wahrscheinlich ist; reichen die Bytes nicht: null
+function startpasswort(zufall){
+  var grenze = 256 - 256 % PASSWORT_ZEICHEN.length, z = "";
+  for (var i = 0; i < zufall.length && z.length < 12; i++){
+    if (zufall[i] < grenze) z += PASSWORT_ZEICHEN.charAt(zufall[i] % PASSWORT_ZEICHEN.length);
+  }
+  return z.length < 12 ? null : z.slice(0, 4) + "-" + z.slice(4, 8) + "-" + z.slice(8);
+}
+
+// Anzahl Texte je Konto: { kontoId: Anzahl } aus einer Liste von Texten mit Feld besitzer
+function texteZaehlen(texte){
+  var z = {};
+  texte.forEach(function(t){ z[t.besitzer] = (z[t.besitzer] || 0) + 1; });
+  return z;
+}
+
 window.LueckentextLogik = {
   ROLLEN: ROLLEN,
   norm: norm, mischen: mischen,
@@ -337,6 +358,7 @@ window.LueckentextLogik = {
   GRUPPEN_MAX: GRUPPEN_MAX, VERSUCHE_MAX: VERSUCHE_MAX, gruppenAdresse: gruppenAdresse,
   belegungAusEingaben: belegungAusEingaben, lueckeAnzeige: lueckeAnzeige, gefuellteLuecken: gefuellteLuecken,
   eingesetztVon: eingesetztVon, aufdeckenMoeglich: aufdeckenMoeglich, pruefenMoeglich: pruefenMoeglich,
-  gruppeAuswerten: gruppeAuswerten, wortBenutzt: wortBenutzt
+  gruppeAuswerten: gruppeAuswerten, wortBenutzt: wortBenutzt,
+  startpasswort: startpasswort, texteZaehlen: texteZaehlen
 };
 })();

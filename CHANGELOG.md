@@ -1,5 +1,24 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.7 – 11.12.2026
+
+Lehrerseite für den Adminbereich (Pflichtenheft Punkt 9). Voraussetzung: Datenbank und Hook aus 3.6 (Import `pocketbase_import_3.6_admin.json`, Hook `lueckentext_users.pb.js`, eingespielt 11.12.2026). `gruppe.html` und `index.html` nur mit neuer `logik.js`-Version (`?v=3.7`).
+
+### Neu
+- „Passwort ändern“ (Kopfzeile, alle Lehrkräfte): bisheriges Passwort, neues Passwort mit mindestens 10 Zeichen und Wiederholung. Danach meldet sich die Seite mit dem neuen Passwort neu an (PocketBase macht beim Ändern alle Anmeldungen ungültig); auf anderen Geräten ist eine neue Anmeldung nötig.
+- „Kollegium“ (Kopfzeile, nur für Konten mit `admin`): Liste der Konten der eigenen Schule mit Name, E-Mail, Anzahl Texte und Datum der Anlage; eigenes Konto ohne Aktionen.
+  - Konto anlegen (Name, E-Mail): Startpasswort wird im Browser zufällig erzeugt (12 Zeichen ohne verwechselbare Zeichen, Form „abcd-efgh-jkmn“) und einmal angezeigt, mit „Kopieren“.
+  - Passwort zurücksetzen (mit Bestätigung): neues Startpasswort, einmal angezeigt.
+  - Konto löschen (mit Bestätigung und Hinweis, wie viele Texte auf das eigene Konto übergehen); die Texte erscheinen danach unter „Meine Texte“.
+- „← Zurück“ aus beiden Bereichen führt in den vorher geöffneten Bereich; ein halb bearbeiteter Text bleibt erhalten.
+- `logik.js`: `startpasswort(zufallsbytes)` und `texteZaehlen(texte)`; `test.html` mit 8 neuen Tests (94).
+- Browser-Test `Tests/test_3.7_lehrer.py` (OneDrive; Server nachgebildet): 46 Prüfungen, Admin und normales Konto.
+
+### Geändert
+- „Meine Texte“ zeigt nur noch eigene Texte (Filter `besitzer = eigenes Konto`). Admins dürfen laut Regel seit 3.6 auch die Texte ihrer Schule lesen; ohne Filter erschienen diese seit 3.6 in „Meine Texte“.
+- Bestätigungszeilen (Text löschen, Eingaben leeren, Kollegium) und die Behandlung abgelaufener Anmeldungen in je einer Funktion zusammengefasst (`abfrageZeile`, `sitzungAbgelaufen`); Verhalten unverändert.
+- `Tests/test_3.4_lehrer.py`: Prüfung der Fußzeile akzeptiert jede Version 3.x.
+
 ## Version 3.4 – 05.12.2026
 
 Lehrerseite für die Echtzeit in der Gruppe. Damit ist `gruppe.html` über QR-Codes und Links erreichbar. `index.html`, `gruppe.html`, `logik.js` unverändert.

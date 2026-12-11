@@ -66,13 +66,16 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
 .qrvoll .qrfeld{width:min(44vh,22vw)}
 .qrvoll .qrfeld .rollenname{font-size:3.2vh}
 .qrvoll .btn{position:absolute;top:12px;right:12px}
+/* Version 3.7: Kollegium, Startpasswort */
+.startpw{display:inline-block;white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:700;letter-spacing:1px;background:#fff;border:1px solid var(--ok);border-radius:6px;padding:2px 10px;margin:0 6px;user-select:all}
+td.email{word-break:break-all}
 </style>
 </head>
 <body>
 
 <header>
   <b>Lückentext – Lehrerbereich</b>
-  <span class="konto" id="konto" hidden><span id="kontoname"></span> · <button type="button" id="abmelden">Abmelden</button></span>
+  <span class="konto" id="konto" hidden><span id="kontoname"></span> · <span id="kollegiumNav" hidden><button type="button" id="kollegiumKnopf">Kollegium</button> · </span><button type="button" id="passwortKnopf">Passwort ändern</button> · <button type="button" id="abmelden">Abmelden</button></span>
 </header>
 
 <main>
@@ -106,6 +109,49 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
         <tbody id="textliste"></tbody>
       </table>
     </div>
+  </section>
+
+  <!-- ============ PASSWORT ÄNDERN (Version 3.7) ============ -->
+  <section id="bereichPasswort" hidden>
+    <div class="knoepfe" style="margin:0 0 12px"><button class="btn" type="button" id="passwortZurueck">← Zurück</button></div>
+    <form class="karte anmelden" id="passwortFormular" novalidate>
+      <h2>Passwort ändern</h2>
+      <p class="unter">Neues Passwort mit mindestens 10 Zeichen. Sie bleiben hier angemeldet; auf anderen Geräten ist eine neue Anmeldung nötig.</p>
+      <label for="pwAlt">Bisheriges Passwort</label>
+      <input type="password" id="pwAlt" autocomplete="current-password">
+      <label for="pwNeu">Neues Passwort</label>
+      <input type="password" id="pwNeu" autocomplete="new-password">
+      <label for="pwNeu2">Neues Passwort wiederholen</label>
+      <input type="password" id="pwNeu2" autocomplete="new-password">
+      <div class="knoepfe"><button class="btn primaer" type="submit" id="passwortSpeichern">Passwort ändern</button></div>
+      <div class="meldung" id="passwortMeldung" hidden></div>
+    </form>
+  </section>
+
+  <!-- ============ KOLLEGIUM (Version 3.7, nur für Admins der Schule) ============ -->
+  <section id="bereichKollegium" hidden>
+    <div class="knoepfe" style="margin:0 0 12px"><button class="btn" type="button" id="kollegiumZurueck">← Zurück</button></div>
+    <div class="karte">
+      <h2>Kollegium</h2>
+      <p class="unter">Lehrerkonten Ihrer Schule. Passwörter sind nicht sichtbar; ein neues Startpasswort wird nur einmal angezeigt.</p>
+      <div class="knoepfe" style="margin:0 0 12px"><button class="btn" type="button" id="kollegiumNeuLaden">Aktualisieren</button></div>
+      <div class="meldung" id="kollegiumMeldung" hidden></div>
+      <div class="meldung ok" id="startpwBox" hidden><span id="startpwText"></span><span class="startpw" id="startpw"></span><button class="btn klein" type="button" id="startpwKopieren">Kopieren</button><br><span id="startpwHinweis">Wird nur jetzt angezeigt. Bitte der Lehrkraft persönlich mitteilen (nicht per E-Mail); sie sollte es nach der ersten Anmeldung unter „Passwort ändern“ ersetzen.</span></div>
+      <table>
+        <thead><tr><th>Name</th><th>E-Mail</th><th class="zahl nebensache">Texte</th><th class="nebensache">Angelegt</th><th>Aktionen</th></tr></thead>
+        <tbody id="kollegiumListe"></tbody>
+      </table>
+    </div>
+    <form class="karte" id="kontoFormular" novalidate>
+      <h2>Konto anlegen</h2>
+      <p class="unter">Für eine Lehrkraft Ihrer Schule. Das Startpasswort wird erzeugt und einmal angezeigt.</p>
+      <div class="reihe">
+        <div><label for="kName">Name</label><input id="kName" maxlength="100" autocomplete="off"></div>
+        <div><label for="kEmail">E-Mail</label><input type="email" id="kEmail" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      </div>
+      <div class="knoepfe"><button class="btn primaer" type="submit" id="kontoAnlegen">Konto anlegen</button></div>
+      <div class="meldung" id="kontoMeldung" hidden></div>
+    </form>
   </section>
 
   <!-- ============ NEUER TEXT ============ -->
@@ -201,10 +247,10 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
   <p class="leer" id="laden">Wird geladen …</p>
 </main>
 
-<footer>Lehrerseite · Version <span id="version"></span> · 05.12.2026</footer>
+<footer>Lehrerseite · Version <span id="version"></span> · 11.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
-<script src="logik.js?v=3.1"></script>
+<script src="logik.js?v=3.7"></script>
 <script src="qrcodegen-1.8.0.js"></script>
 <script>
 (function(){
@@ -214,7 +260,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.4",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "3.7",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -322,6 +368,9 @@ function anmeldungZeigen(hinweis){
   $("bereichTexte").hidden = true;
   $("bereichNeu").hidden = true;
   $("bereichQR").hidden = true;
+  $("bereichPasswort").hidden = true;
+  $("bereichKollegium").hidden = true;
+  startpasswortVerbergen();
   $("konto").hidden = true;
   $("bereichAnmeldung").hidden = false;
   meldung($("anmeldemeldung"), "fehler", hinweis || "");
@@ -358,6 +407,7 @@ function angemeldet(){
   $("bereichAnmeldung").hidden = true;
   $("konto").hidden = false;
   $("kontoname").textContent = "Angemeldet als " + (sitzung.record.name || sitzung.record.email || "Lehrkraft");
+  $("kollegiumNav").hidden = sitzung.record.admin !== true;
   $("bereichTexte").hidden = false;
   texteLaden();
 }
@@ -387,13 +437,15 @@ function texteLaden(){
   meldung($("textmeldung"), "", "");
   $("textliste").textContent = "";
   $("textliste").appendChild(zeile("Texte werden geladen …"));
-  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&fields=id,kennung,titel,fach,luecken,updated")
+  // Nur eigene Texte: Admins dürfen laut List-Regel auch Texte der Kollegen lesen (Version 3.6), die gehören nicht hierher
+  var filter = encodeURIComponent('besitzer = "' + sitzung.record.id + '"');
+  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&filter=" + filter + "&fields=id,kennung,titel,fach,luecken,updated")
     .then(function(antwort){
       texte = antwort.items || [];
       listeZeichnen();
     })
     .catch(function(err){
-      if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
+      if (sitzungAbgelaufen(err)) return;
       $("textliste").textContent = "";
       meldung($("textmeldung"), "fehler", fehlertext(err));
     });
@@ -443,31 +495,45 @@ function listeZeichnen(){
   });
 }
 
-function loeschAbfrage(tr, t){
+/* Bestätigungszeile unter einer Tabellenzeile (Löschen, Leeren, Kollegium).
+   ausfuehren() liefert ein Promise, das nie abgelehnt wird (Fehler meldet die Funktion selbst);
+   danach verschwindet die Zeile. */
+function abfrageZeile(tr, spalten, text, jaText, ausfuehren){
   if (tr.nextSibling && tr.nextSibling.classList && tr.nextSibling.classList.contains("warnung")) return;
   var warn = el("tr", "warnung"), td = el("td");
-  td.colSpan = 6;
-  td.appendChild(document.createTextNode("„" + t.titel + "“ (" + t.kennung + ") wirklich löschen? Gedruckte QR-Codes zu diesem Text werden ungültig. "));
-  var ja = el("button", "btn klein gefahr primaer", "Endgültig löschen"); ja.type = "button";
+  td.colSpan = spalten;
+  td.appendChild(document.createTextNode(text + " "));
+  var ja = el("button", "btn klein gefahr primaer", jaText); ja.type = "button";
   var nein = el("button", "btn klein", "Abbrechen"); nein.type = "button";
   nein.addEventListener("click", function(){ warn.remove(); });
   ja.addEventListener("click", function(){
     ja.disabled = true; nein.disabled = true;
-    api("DELETE", "/api/collections/texte/records/" + encodeURIComponent(t.id))
-      .then(function(){
-        texte = texte.filter(function(x){ return x.id !== t.id; });
-        listeZeichnen();
-        meldung($("textmeldung"), "ok", "„" + t.titel + "“ wurde gelöscht.");
-      })
-      .catch(function(err){
-        warn.remove();
-        if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
-        meldung($("textmeldung"), "fehler", "Löschen fehlgeschlagen: " + fehlertext(err));
-      });
+    ausfuehren().then(function(){ warn.remove(); });
   });
   td.appendChild(ja); td.appendChild(nein);
   warn.appendChild(td);
   tr.parentNode.insertBefore(warn, tr.nextSibling);
+}
+// Anmeldung abgelaufen: zur Anmeldung wechseln; true, wenn behandelt
+function sitzungAbgelaufen(err){
+  if (err.art !== "abgelaufen") return false;
+  sitzungBeenden();
+  anmeldungZeigen(fehlertext(err));
+  return true;
+}
+
+function loeschAbfrage(tr, t){
+  abfrageZeile(tr, 6, "„" + t.titel + "“ (" + t.kennung + ") wirklich löschen? Gedruckte QR-Codes zu diesem Text werden ungültig.", "Endgültig löschen", function(){
+    return api("DELETE", "/api/collections/texte/records/" + encodeURIComponent(t.id))
+      .then(function(){
+        texte = texte.filter(function(x){ return x.id !== t.id; });
+        listeZeichnen();
+        meldung($("textmeldung"), "ok", "„" + t.titel + "“ wurde gelöscht.");
+      }, function(err){
+        if (sitzungAbgelaufen(err)) return;
+        meldung($("textmeldung"), "fehler", "Löschen fehlgeschlagen: " + fehlertext(err));
+      });
+  });
 }
 
 /* =====================================================================
@@ -498,31 +564,18 @@ function leerenErgebnis(box, t, anzahl){
     : "Zu „" + t.titel + "“ gibt es keine Eingaben – nichts zu leeren.");
 }
 function leerenFehler(box, err){
-  if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
+  if (sitzungAbgelaufen(err)) return;
   meldung(box, "fehler", "Leeren fehlgeschlagen" + (err.geloescht ? " (" + err.geloescht + " Gruppen waren schon geleert)" : "") + ": " + fehlertext(err) + " Bitte erneut versuchen.");
 }
-var LEEREN_FRAGE = " – alle Eingaben und Prüfversuche aller Echtzeit-Gruppen löschen? Schüler, die die Seite gerade geöffnet haben, sehen „Gruppe zurückgesetzt“. Die QR-Codes bleiben gültig. ";
+var LEEREN_FRAGE = " – alle Eingaben und Prüfversuche aller Echtzeit-Gruppen löschen? Schüler, die die Seite gerade geöffnet haben, sehen „Gruppe zurückgesetzt“. Die QR-Codes bleiben gültig.";
 function leerenAbfrage(tr, t){
-  if (tr.nextSibling && tr.nextSibling.classList && tr.nextSibling.classList.contains("warnung")) return;
-  var warn = el("tr", "warnung"), td = el("td");
-  td.colSpan = 6;
-  td.appendChild(document.createTextNode("„" + t.titel + "“ (" + t.kennung + ")" + LEEREN_FRAGE));
-  var ja = el("button", "btn klein gefahr primaer", "Eingaben leeren"); ja.type = "button";
-  var nein = el("button", "btn klein", "Abbrechen"); nein.type = "button";
-  nein.addEventListener("click", function(){ warn.remove(); });
-  ja.addEventListener("click", function(){
-    ja.disabled = true; nein.disabled = true;
-    eingabenLeeren(t).then(function(anzahl){
-      warn.remove();
+  abfrageZeile(tr, 6, "„" + t.titel + "“ (" + t.kennung + ")" + LEEREN_FRAGE, "Eingaben leeren", function(){
+    return eingabenLeeren(t).then(function(anzahl){
       leerenErgebnis($("textmeldung"), t, anzahl);
     }, function(err){
-      warn.remove();
       leerenFehler($("textmeldung"), err);
     });
   });
-  td.appendChild(ja); td.appendChild(nein);
-  warn.appendChild(td);
-  tr.parentNode.insertBefore(warn, tr.nextSibling);
 }
 
 $("suche").addEventListener("input", listeZeichnen);
@@ -678,7 +731,7 @@ $("speichern").addEventListener("click", function(){
     texteLaden();
   }).catch(function(err){
     $("speicherlinks").hidden = true;
-    if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
+    if (sitzungAbgelaufen(err)) return;
     var feld = err.daten && err.daten.data && err.daten.data.kennung;
     if (err.art === "ungueltig" && feld && feld.code === "validation_not_unique") meldung(box, "fehler", "Die Kennung „" + kennung + "“ ist schon vergeben. Bitte eine andere wählen.");
     else meldung(box, "fehler", "Speichern fehlgeschlagen: " + fehlertext(err));
@@ -767,7 +820,7 @@ function bearbeitenOeffnen(id, knopf){
   api("GET", "/api/collections/texte/records/" + encodeURIComponent(id))
     .then(formularOeffnen)
     .catch(function(err){
-      if (err.art === "abgelaufen"){ sitzungBeenden(); anmeldungZeigen(fehlertext(err)); return; }
+      if (sitzungAbgelaufen(err)) return;
       meldung($("textmeldung"), "fehler", "Text konnte nicht geladen werden: " + fehlertext(err));
     })
     .then(function(){ knopf.disabled = false; });
@@ -1317,6 +1370,231 @@ function zurListe(){
 $("zurueck").addEventListener("click", zurListe);
 $("zurueckUnten").addEventListener("click", zurListe);
 $("qrUnten").addEventListener("click", function(){ qrOeffnen(gespeicherterText); });
+
+/* =====================================================================
+   BAUSTEIN: Navigation zu „Passwort ändern“ und „Kollegium“ (Version 3.7)
+   „← Zurück“ führt in den vorher sichtbaren Bereich (ein halb bearbeiteter Text bleibt erhalten).
+   ===================================================================== */
+var HAUPTBEREICHE = ["bereichTexte", "bereichNeu", "bereichQR", "bereichPasswort", "bereichKollegium"];
+var vorherBereich = "bereichTexte";
+function bereichWechseln(ziel){
+  var aktuell = HAUPTBEREICHE.filter(function(b){ return !$(b).hidden; })[0];
+  if (aktuell === ziel) return;
+  if (aktuell && aktuell !== "bereichPasswort" && aktuell !== "bereichKollegium") vorherBereich = aktuell;
+  HAUPTBEREICHE.forEach(function(b){ $(b).hidden = b !== ziel; });
+  window.scrollTo(0, 0);
+}
+function zurueckWechseln(){
+  startpasswortVerbergen();
+  bereichWechseln(vorherBereich);
+}
+
+/* =====================================================================
+   BAUSTEIN: Passwort ändern (alle Lehrkräfte)
+   PocketBase verlangt beim eigenen Konto das bisherige Passwort (oldPassword).
+   Nach der Änderung sind alle Anmeldungen ungültig; diese Seite meldet sich mit dem neuen Passwort neu an.
+   ===================================================================== */
+var PASSWORT_MIN = 10;
+$("passwortKnopf").addEventListener("click", function(){
+  ["pwAlt", "pwNeu", "pwNeu2"].forEach(function(id){ $(id).value = ""; });
+  meldung($("passwortMeldung"), "", "");
+  bereichWechseln("bereichPasswort");
+  $("pwAlt").focus();
+});
+$("passwortZurueck").addEventListener("click", zurueckWechseln);
+$("passwortFormular").addEventListener("submit", function(e){
+  e.preventDefault();
+  var alt = $("pwAlt").value, neu = $("pwNeu").value, box = $("passwortMeldung");
+  if (!alt || !neu){ meldung(box, "fehler", "Bitte bisheriges und neues Passwort eingeben."); return; }
+  if (neu.length < PASSWORT_MIN){ meldung(box, "fehler", "Das neue Passwort muss mindestens " + PASSWORT_MIN + " Zeichen haben."); return; }
+  if (neu !== $("pwNeu2").value){ meldung(box, "fehler", "Die Wiederholung stimmt nicht mit dem neuen Passwort überein."); return; }
+  if (neu === alt){ meldung(box, "fehler", "Das neue Passwort muss sich vom bisherigen unterscheiden."); return; }
+  var knopf = $("passwortSpeichern"), email = sitzung.record.email;
+  knopf.disabled = true;
+  meldung(box, "", "");
+  api("PATCH", "/api/collections/users/records/" + encodeURIComponent(sitzung.record.id), { oldPassword: alt, password: neu, passwordConfirm: neu })
+    .then(function(){
+      ["pwAlt", "pwNeu", "pwNeu2"].forEach(function(id){ $(id).value = ""; });
+      return api("POST", "/api/collections/users/auth-with-password", { identity: email, password: neu })
+        .then(function(antwort){
+          sitzungSpeichern({ token: antwort.token, record: antwort.record });
+          meldung(box, "ok", "Das Passwort wurde geändert.");
+        }, function(){
+          sitzungBeenden();
+          anmeldungZeigen("Das Passwort wurde geändert. Bitte mit dem neuen Passwort anmelden.");
+        });
+    }, function(err){
+      if (sitzungAbgelaufen(err)) return;
+      var felder = (err.daten && err.daten.data) || {};
+      if (err.art === "ungueltig" && felder.oldPassword) meldung(box, "fehler", "Das bisherige Passwort ist falsch.");
+      else if (err.art === "ungueltig" && felder.password) meldung(box, "fehler", "Das neue Passwort wurde vom Server abgelehnt (zu kurz oder zu lang).");
+      else meldung(box, "fehler", "Ändern fehlgeschlagen: " + fehlertext(err));
+    })
+    .then(function(){ knopf.disabled = false; });
+});
+
+/* =====================================================================
+   BAUSTEIN: Kollegium (nur Admins der eigenen Schule)
+   Die Rechte prüft der Server (Regeln `users`, Version 3.6); diese Seite blendet den Bereich nur aus.
+   Konto löschen: Der Hook lueckentext_users.pb.js überträgt die Texte auf das Konto des Admins.
+   ===================================================================== */
+var kollegen = [], texteJeKonto = {};
+
+// Alle Seiten einer Liste laden (pfad mit „?“ und perPage, ohne page)
+function alleSeiten(pfad){
+  var items = [];
+  function seite(nr){
+    return api("GET", pfad + "&page=" + nr).then(function(antwort){
+      items = items.concat(antwort.items || []);
+      return nr < (antwort.totalPages || 1) ? seite(nr + 1) : items;
+    });
+  }
+  return seite(1);
+}
+function neuesStartpasswort(){
+  var pw = null;
+  while (!pw) pw = L.startpasswort(window.crypto.getRandomValues(new Uint8Array(32)));
+  return pw;
+}
+function startpasswortZeigen(text, pw){
+  $("startpwText").textContent = text;
+  $("startpw").textContent = pw;
+  $("startpwBox").hidden = false;
+  $("startpwBox").scrollIntoView({ block: "nearest" });
+}
+function startpasswortVerbergen(){
+  $("startpw").textContent = "";
+  $("startpwBox").hidden = true;
+}
+$("startpwKopieren").addEventListener("click", function(){
+  var pw = $("startpw").textContent;
+  if (!navigator.clipboard){ meldung($("kollegiumMeldung"), "warnung", "Kopieren ist hier nicht möglich – bitte das Passwort markieren und abschreiben."); return; }
+  navigator.clipboard.writeText(pw).then(function(){
+    meldung($("kollegiumMeldung"), "ok", "Startpasswort kopiert.");
+  }, function(err){
+    console.warn("Kopieren fehlgeschlagen", err);
+    meldung($("kollegiumMeldung"), "warnung", "Kopieren nicht erlaubt – bitte das Passwort markieren und abschreiben.");
+  });
+});
+
+$("kollegiumKnopf").addEventListener("click", function(){
+  meldung($("kollegiumMeldung"), "", "");
+  meldung($("kontoMeldung"), "", "");
+  startpasswortVerbergen();
+  bereichWechseln("bereichKollegium");
+  kollegiumLaden();
+});
+$("kollegiumZurueck").addEventListener("click", zurueckWechseln);
+$("kollegiumNeuLaden").addEventListener("click", kollegiumLaden);
+
+function kollegiumZeile(text){
+  var tr = el("tr"), td = el("td", "leer", text);
+  td.colSpan = 5;
+  tr.appendChild(td);
+  return tr;
+}
+function kollegiumLaden(){
+  var liste = $("kollegiumListe");
+  liste.textContent = "";
+  liste.appendChild(kollegiumZeile("Konten werden geladen …"));
+  Promise.all([
+    alleSeiten("/api/collections/users/records?perPage=200&sort=name,email&fields=id,name,email,admin,created"),
+    alleSeiten("/api/collections/texte/records?perPage=500&fields=besitzer")
+  ]).then(function(e){
+    kollegen = e[0];
+    texteJeKonto = L.texteZaehlen(e[1]);
+    kollegiumZeichnen();
+  }, function(err){
+    if (sitzungAbgelaufen(err)) return;
+    liste.textContent = "";
+    meldung($("kollegiumMeldung"), "fehler", "Konten konnten nicht geladen werden: " + fehlertext(err));
+  });
+}
+function kollegiumZeichnen(){
+  var liste = $("kollegiumListe");
+  liste.textContent = "";
+  if (!kollegen.length){ liste.appendChild(kollegiumZeile("Keine Konten gefunden.")); return; }
+  kollegen.forEach(function(k){
+    var tr = el("tr"), ich = k.id === sitzung.record.id;
+    var name = (k.name || "(ohne Name)") + (ich ? " (Sie)" : "") + (k.admin ? " · Admin" : "");
+    tr.appendChild(el("td", null, name));
+    tr.appendChild(el("td", "email", k.email || ""));
+    tr.appendChild(el("td", "zahl nebensache", String(texteJeKonto[k.id] || 0)));
+    tr.appendChild(el("td", "nebensache", datumDeutsch(k.created)));
+    var tdAktion = el("td");
+    if (ich){
+      tdAktion.appendChild(el("span", "unter", "eigenes Konto: „Passwort ändern“ oben"));
+    } else {
+      var zuruecksetzen = el("button", "btn klein", "Passwort zurücksetzen"); zuruecksetzen.type = "button";
+      zuruecksetzen.addEventListener("click", function(){ zuruecksetzenAbfrage(tr, k); });
+      var loeschen = el("button", "btn klein gefahr", "Löschen"); loeschen.type = "button";
+      loeschen.addEventListener("click", function(){ kontoLoeschAbfrage(tr, k); });
+      tdAktion.appendChild(zuruecksetzen);
+      tdAktion.appendChild(loeschen);
+    }
+    tr.appendChild(tdAktion);
+    liste.appendChild(tr);
+  });
+}
+function kontoName(k){ return k.name || k.email || "Konto"; }
+
+function zuruecksetzenAbfrage(tr, k){
+  abfrageZeile(tr, 5, "Neues Startpasswort für „" + kontoName(k) + "“ setzen? Das bisherige Passwort gilt danach nicht mehr, die Lehrkraft wird auf allen Geräten abgemeldet.", "Passwort zurücksetzen", function(){
+    var pw = neuesStartpasswort();
+    meldung($("kollegiumMeldung"), "", "");
+    return api("PATCH", "/api/collections/users/records/" + encodeURIComponent(k.id), { password: pw, passwordConfirm: pw })
+      .then(function(){
+        startpasswortZeigen("Neues Startpasswort für „" + kontoName(k) + "“:", pw);
+      }, function(err){
+        if (sitzungAbgelaufen(err)) return;
+        meldung($("kollegiumMeldung"), "fehler", "Zurücksetzen fehlgeschlagen: " + fehlertext(err));
+      });
+  });
+}
+
+function kontoLoeschAbfrage(tr, k){
+  var anzahl = texteJeKonto[k.id] || 0;
+  var texteHinweis = anzahl
+    ? (anzahl === 1 ? "Der Text dieser Lehrkraft geht" : "Die " + anzahl + " Texte dieser Lehrkraft gehen") + " auf Ihr Konto über; gedruckte QR-Codes bleiben gültig."
+    : "Zu diesem Konto gibt es keine Texte.";
+  abfrageZeile(tr, 5, "Konto „" + kontoName(k) + "“ (" + (k.email || "") + ") endgültig löschen? " + texteHinweis, "Konto löschen", function(){
+    meldung($("kollegiumMeldung"), "", "");
+    return api("DELETE", "/api/collections/users/records/" + encodeURIComponent(k.id))
+      .then(function(){
+        startpasswortVerbergen();
+        meldung($("kollegiumMeldung"), "ok", "Konto „" + kontoName(k) + "“ wurde gelöscht." + (anzahl ? " Die Texte stehen jetzt unter „Meine Texte“." : ""));
+        kollegiumLaden();
+        texteLaden();   // übertragene Texte erscheinen in „Meine Texte“
+      }, function(err){
+        if (sitzungAbgelaufen(err)) return;
+        meldung($("kollegiumMeldung"), "fehler", "Löschen fehlgeschlagen: " + fehlertext(err));
+      });
+  });
+}
+
+$("kontoFormular").addEventListener("submit", function(e){
+  e.preventDefault();
+  var name = $("kName").value.trim(), email = $("kEmail").value.trim(), box = $("kontoMeldung");
+  if (!name){ meldung(box, "fehler", "Bitte einen Namen eingeben."); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ meldung(box, "fehler", "Bitte eine gültige E-Mail-Adresse eingeben."); return; }
+  var pw = neuesStartpasswort(), knopf = $("kontoAnlegen");
+  knopf.disabled = true;
+  meldung(box, "", "");
+  // schule muss der eigenen entsprechen, admin darf nicht gesetzt werden (Create-Regel `users`)
+  api("POST", "/api/collections/users/records", { name: name, email: email, password: pw, passwordConfirm: pw, schule: sitzung.record.schule })
+    .then(function(){
+      $("kName").value = ""; $("kEmail").value = "";
+      meldung(box, "ok", "Konto für „" + name + "“ angelegt.");
+      startpasswortZeigen("Startpasswort für „" + name + "“ (" + email + "):", pw);
+      kollegiumLaden();
+    }, function(err){
+      if (sitzungAbgelaufen(err)) return;
+      var felder = (err.daten && err.daten.data) || {};
+      if (err.art === "ungueltig" && felder.email) meldung(box, "fehler", "Diese E-Mail-Adresse ist ungültig oder schon vergeben.");
+      else meldung(box, "fehler", "Anlegen fehlgeschlagen: " + fehlertext(err));
+    })
+    .then(function(){ knopf.disabled = false; });
+});
 
 start();
 })();

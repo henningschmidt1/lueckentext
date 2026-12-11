@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 3.1 – 04.12.2026 -->
+<!-- Testseite für logik.js – Version 3.7 – 11.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=3.1"></script>
+<script src="logik.js?v=3.7"></script>
 <script>
 (function(){
 "use strict";
@@ -178,6 +178,18 @@ function testen(L){
   pruefe("V3 Auswertung: vertauscht und leer", L.gruppeAuswerten(loes, vertauscht.slice(0, 7).concat([null])), [0, 1, 7]);
   pruefe("V3 Auswertung: Groß-/Kleinschreibung egal", L.gruppeAuswerten(["GmbH"], [{ id: "z", wert: "gmbh", rolle: "A" }]), []);
   pruefe("V3 Wort benutzt", [L.wortBenutzt(bel, "B", "GmbH"), L.wortBenutzt(bel, "A", "GmbH")], [true, false]);
+
+  // --- Version 3.7: Adminbereich ---
+  var null12 = []; for (var i = 0; i < 12; i++) null12.push(i);
+  pruefe("3.7 Startpasswort aus Bytes 0–11", L.startpasswort(null12), "abcd-efgh-jkmn");
+  pruefe("3.7 Startpasswort: Byte 55 = erstes Zeichen", L.startpasswort([55].concat(null12.slice(1))).charAt(0), "a");
+  pruefe("3.7 Startpasswort: Bytes ab 220 verworfen", L.startpasswort([220, 255].concat(null12)), "abcd-efgh-jkmn");
+  pruefe("3.7 Startpasswort: zu wenige Bytes", L.startpasswort([1, 2, 3, 250, 251, 252, 253, 254, 255, 4, 5, 6, 7]), null);
+  var pw = L.startpasswort([54, 30, 8, 23, 47, 99, 150, 200, 219, 0, 13, 77]);
+  pruefe("3.7 Startpasswort: Form und erlaubte Zeichen", /^[a-km-np-zA-HJ-NP-Z2-9]{4}-[a-km-np-zA-HJ-NP-Z2-9]{4}-[a-km-np-zA-HJ-NP-Z2-9]{4}$/.test(pw), true);
+  pruefe("3.7 Startpasswort: ohne i, l, o, I, O, 0, 1", /[iloIO01]/.test(L.startpasswort(Array.from({ length: 220 }, function(_, k){ return k; })) || ""), false);
+  pruefe("3.7 Texte je Konto", L.texteZaehlen([{ besitzer: "a" }, { besitzer: "b" }, { besitzer: "a" }]), { a: 2, b: 1 });
+  pruefe("3.7 Texte je Konto: leer", L.texteZaehlen([]), {});
 }
 
 function anzeigen(){
