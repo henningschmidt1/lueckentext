@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js – Version 3.9 – 11.12.2026 -->
+<!-- Testseite für logik.js und protokoll.js – Version 3.11 – 11.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,8 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=3.9"></script>
+<script src="logik.js?v=3.11"></script>
+<script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
 "use strict";
@@ -201,6 +202,35 @@ function testen(L){
   pruefe("3.9 Kopie: lange Kennung gekürzt auf 40 Zeichen", [k.length, /-kopie$/.test(k), L.kennungGueltig(k)], [40, true, true]);
   pruefe("3.9 Kopie: kein doppelter Bindestrich nach Kürzen", L.kennungFuerKopie("a23456789012345678901234567890123-xyz", ["a23456789012345678901234567890123-xyz"]), "a23456789012345678901234567890123-kopie");
   pruefe("3.9 Kopie: leere Liste", L.kennungFuerKopie("x1", []), "x1");
+
+  // --- Version 3.11: Meldungen (logik.js) ---
+  var t0 = Date.UTC(2026, 11, 11, 12, 0, 0);
+  pruefe("3.11 Filter: leer = alle", L.meldungenFilter({}, t0), "");
+  pruefe("3.11 Filter: Quelle, Status, 30 Tage", L.meldungenFilter({ quelle: "feedback", status: "neu", tage: "30" }, t0),
+         'quelle = "feedback" && status = "neu" && created >= "2026-11-11 12:00:00"');
+  pruefe("3.11 Filter: unbekannte Werte ignoriert", L.meldungenFilter({ art: '" || 1=1 || "', seite: "x" }, t0), "");
+  pruefe("3.11 Filter: Art und Seite", L.meldungenFilter({ art: "netz", seite: "gruppe" }, t0), 'art = "netz" && seite = "gruppe"');
+  pruefe("3.11 CSV: Semikolon, Anführungszeichen, CRLF", L.csvErstellen(["a", "b"], [["x;y", 'sag "hi"']]), '"a";"b"\r\n"x;y";"sag ""hi"""');
+  pruefe("3.11 CSV: Formeln entschärft", L.csvErstellen(["a"], [["=SUMME(A1)"], ["@x"], ["+1"]]), '"a"\r\n"\'=SUMME(A1)"\r\n"\'@x"\r\n"\'+1"');
+  pruefe("3.11 CSV: leere Werte", L.csvErstellen(["a", "b"], [[null, undefined]]), '"a";"b"\r\n"";""');
+
+  // --- Version 3.11: protokoll.js ---
+  var P = window.LueckentextProtokoll;
+  if (!P){ pruefe("protokoll.js geladen", false, true); return; }
+  pruefe("3.11 Gerät: iPhone = handy", P.geraetetypAus("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)", 5), "handy");
+  pruefe("3.11 Gerät: iPad (als Mac mit Touch) = tablet", P.geraetetypAus("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5), "tablet");
+  pruefe("3.11 Gerät: Mac ohne Touch = pc", P.geraetetypAus("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0), "pc");
+  pruefe("3.11 Gerät: Android-Handy = handy", P.geraetetypAus("Mozilla/5.0 (Linux; Android 14) Mobile Safari", 5), "handy");
+  pruefe("3.11 Gerät: Android ohne Mobile = tablet", P.geraetetypAus("Mozilla/5.0 (Linux; Android 14) Safari", 5), "tablet");
+  pruefe("3.11 Gerät: Windows = pc", P.geraetetypAus("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", 0), "pc");
+  var k = { seite: "gruppe", version: "3.11", textId: "abcdefghijklmno", n: 3, rolle: "B", geraetetyp: "handy" };
+  pruefe("3.11 Eintrag: alle Felder", P.eintragBauen(k, { quelle: "automatisch", art: "server", aktion: "Prüfen", text: " Fehler ", statuscode: 500 }),
+         { quelle: "automatisch", art: "server", text: "Fehler", seite: "gruppe", version: "3.11", geraetetyp: "handy", aktion: "Prüfen", statuscode: 500, text_id: "abcdefghijklmno", n: 3, rolle: "B" });
+  var e2 = P.eintragBauen({ seite: "index", version: "V3.11b", textId: "zu-kurz", n: 9, rolle: "X" }, { quelle: "feedback", art: "vorschlag", text: new Array(1100).join("x") });
+  pruefe("3.11 Eintrag: ungültige Kontextwerte weggelassen, Text gekürzt", [e2.version, "text_id" in e2, "n" in e2, "rolle" in e2, "statuscode" in e2, e2.text.length, e2.geraetetyp], ["3.11", false, false, false, false, 1000, "pc"]);
+  pruefe("3.11 Eintrag: Statuscode 0 (Netz) bleibt", P.eintragBauen(k, { quelle: "automatisch", art: "netz", text: "x", statuscode: 0 }).statuscode, 0);
+  pruefe("3.11 Zwischenspeicher: höchstens max, älteste verworfen", P.pufferAufnehmen([1, 2, 3], 4, 3), [2, 3, 4]);
+  pruefe("3.11 Art aus Status", [P.artAusStatus(0), P.artAusStatus(500), P.artAusStatus(404)], ["netz", "server", "server"]);
 }
 
 function anzeigen(){

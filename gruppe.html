@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Echtzeit in der Gruppe – Version 3.3 – 04.12.2026 -->
+<!-- Kooperativer Lückentext – Echtzeit in der Gruppe – Version 3.11 – 11.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -67,7 +67,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
 </header>
 <div id="verbindung" role="status" hidden></div>
 <main id="inhalt"><p class="laden">Text wird geladen …</p></main>
-<footer>Gruppe · Version <span id="version"></span> · 04.12.2026</footer>
+<footer id="fuss">Gruppe · Version <span id="version"></span> · 11.12.2026</footer>
 
 <div id="leiste" hidden>
   <div class="innen">
@@ -85,7 +85,8 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
 </div>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen (Zwischenspeicher des Browsers) -->
-<script src="logik.js?v=3.9"></script>
+<script src="logik.js?v=3.11"></script>
+<script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
 "use strict";
@@ -98,11 +99,18 @@ if (!L){
   return;
 }
 
+/* Feedback und Fehlerprotokoll aus protokoll.js; fehlt die Datei, läuft die Seite ohne Protokoll weiter */
+var P = window.LueckentextProtokoll;
+if (!P){
+  console.warn("protokoll.js nicht geladen – Seite läuft ohne Feedback und Fehlerprotokoll.");
+  P = { einrichten: function(){}, fehler: function(){}, serverFehler: function(){} };
+}
+
 /* =====================================================================
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.3",
+  version: "3.11",
   server: "https://db.cloudteaching.de",
   wartezeitMs: 10000,          // Abbruch einer Anfrage nach 10 s (schwaches WLAN)
   echtzeitWarteMs: 8000,       // ohne Echtzeit-Verbindung nach 8 s trotzdem Eingaben laden
@@ -339,10 +347,12 @@ function spielStarten(daten, a, gruppe){
   document.getElementById("zaehlertext").textContent = "Sie füllen " + eigene + " von " + luecken.length + " Lücken.";
   leiste.hidden = false;
 
-  function hinweisZeigen(art, text){
+  // Fehlerhinweis mit err: zusätzlich ins Fehlerprotokoll (protokoll.js), aktion = was gerade versucht wurde
+  function hinweisZeigen(art, text, err, aktion){
     ergebnisEl.className = art || "";
     ergebnisEl.textContent = text || "";
     abstand();
+    if (art === "fehler" && err) P.serverFehler(aktion, text, err.status);
   }
   function offen(){ return (gruppeStand.status || "") === ""; }
   function versuche(){ return gruppeStand.versuche || 0; }
@@ -466,10 +476,10 @@ function spielStarten(daten, a, gruppe){
           neuLaden(true);
         } else if (err.status === 400){
           console.error("Einsetzen abgelehnt.", err.daten);
-          hinweisZeigen("fehler", "Das Wort konnte nicht eingesetzt werden. Bitte die Seite neu laden.");
+          hinweisZeigen("fehler", "Das Wort konnte nicht eingesetzt werden. Bitte die Seite neu laden.", err, "Einsetzen");
           neuLaden(true);
         } else {
-          hinweisZeigen("fehler", fehlertext(err));
+          hinweisZeigen("fehler", fehlertext(err), err, "Einsetzen");
         }
         zeichnen();
       });
@@ -489,7 +499,7 @@ function spielStarten(daten, a, gruppe){
         delete wartetLuecke[i];
         if (err.status === 403) hinweisZeigen("info", "Dieses Wort wurde auf einem anderen Gerät eingesetzt und kann nur dort herausgenommen werden.");
         else if (err.status === 404){ hinweisZeigen("info", "Das Wort ist nicht mehr vorhanden – der Stand wird neu geladen."); neuLaden(true); }
-        else hinweisZeigen("fehler", fehlertext(err));
+        else hinweisZeigen("fehler", fehlertext(err), err, "Herausnehmen");
         zeichnen();
       });
   }
@@ -542,7 +552,7 @@ function spielStarten(daten, a, gruppe){
     }, function(err){
       if (err.status === 404){ gruppeGeloescht(); return; }
       console.error("Stand konnte nicht geladen werden.", err);
-      hinweisZeigen("fehler", fehlertext(err));
+      hinweisZeigen("fehler", fehlertext(err), err, "Stand laden");
     });
   }
 
@@ -575,8 +585,8 @@ function spielStarten(daten, a, gruppe){
     }, function(err){
       pruefenLaeuft = false;
       if (err.status === 409) hinweisZeigen("info", "Die Gruppe wurde gerade von einem anderen Mitglied geprüft.");
-      else if (err.status === 400 && err.daten && err.daten.message) hinweisZeigen("fehler", err.daten.message);
-      else hinweisZeigen("fehler", fehlertext(err));
+      else if (err.status === 400 && err.daten && err.daten.message) hinweisZeigen("fehler", err.daten.message, err, "Prüfen");
+      else hinweisZeigen("fehler", fehlertext(err), err, "Prüfen");
       if (err.status) neuLaden(true); else zeichnen();
     });
   };
@@ -594,7 +604,7 @@ function spielStarten(daten, a, gruppe){
     }, function(err){
       neuLaeuft = false;
       if (err.status === 400 && err.daten && err.daten.message) hinweisZeigen("info", err.daten.message);
-      else hinweisZeigen("fehler", fehlertext(err));
+      else hinweisZeigen("fehler", fehlertext(err), err, "Neu starten");
       if (err.status) neuLaden(true); else zeichnen();
     });
   };
@@ -614,6 +624,7 @@ function spielStarten(daten, a, gruppe){
   setTimeout(function(){
     if (geladen) return;
     verbindungZeigen("Keine Echtzeit-Verbindung – Änderungen der Gruppe erscheinen erst nach dem Neuladen.");
+    P.fehler("netz", "Echtzeit", "Keine Echtzeit-Verbindung nach " + KONFIG.echtzeitWarteMs / 1000 + " s");
     neuLaden(true);
   }, KONFIG.echtzeitWarteMs);
 }
@@ -622,6 +633,7 @@ function spielStarten(daten, a, gruppe){
    Ablauf
    ===================================================================== */
 var adresse = L.gruppenAdresse(location.search);
+P.einrichten({ seite: "gruppe", version: KONFIG.version, textId: adresse.text, n: adresse.n, rolle: adresse.rolle, knopfIn: document.getElementById("fuss") });
 if (adresse.fehler.length){
   var mitHinweis = adresse.fehler.some(function(z){ return z.indexOf("QR-Code") !== -1; });
   meldungZeigen("Link unvollständig", mitHinweis ? adresse.fehler : adresse.fehler.concat(["Bitte den QR-Code erneut scannen."]));
@@ -632,14 +644,17 @@ textLaden(adresse.text).then(function(datensatz){
   if (!daten.titel && datensatz.titel) daten.titel = datensatz.titel;
   if (daten.fehler.length){
     meldungZeigen("Fehler im Text", ["Dieser Text kann nicht gestartet werden. Bitte die Lehrkraft informieren."].concat(daten.fehler));
+    P.fehler("fehler_text", "Text laden", daten.fehler.join(" "));
     return;
   }
   if (daten.luecken.length < adresse.n){
     meldungZeigen("Text zu kurz", ["Dieser Text hat nur " + daten.luecken.length + " Lücken und reicht nicht für eine Gruppe mit " + adresse.n + " Personen. Bitte die Lehrkraft informieren."]);
+    P.fehler("fehler_text", "Text laden", "Text zu kurz: " + daten.luecken.length + " Lücken bei Gruppengröße " + adresse.n);
     return;
   }
   return gruppeHolen(adresse).then(function(gruppe){ spielStarten(daten, adresse, gruppe); });
 }).catch(function(err){
+  if (typeof err.status === "number") P.serverFehler("Start", "Start fehlgeschlagen: " + err.message, err.status);
   if (err.status === 404) meldungZeigen("Text nicht gefunden", ["Diesen Text gibt es nicht (mehr). Bitte den QR-Code erneut scannen oder die Lehrkraft fragen."]);
   else if (err.status === 429) meldungZeigen("Zu viele Anfragen", ["Der Server ist gerade ausgelastet. Bitte eine Minute warten und die Seite neu laden."]);
   else if (err.status === 0) meldungZeigen("Keine Verbindung", ["Der Text konnte nicht geladen werden. Bitte Internetverbindung prüfen und die Seite neu laden."]);

@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 3.9 – 11.12.2026
+   Version 3.11 – 11.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -361,6 +361,40 @@ function kennungFuerKopie(kennung, vorhandene){
   }
 }
 
+/* ---------- Version 3.11: Meldungen (Adminbereich) ---------- */
+// PocketBase-Filter aus der Auswahl im Bereich „Meldungen“. Leere Werte = alle.
+// Nur feste Werte aus den Auswahllisten werden übernommen (Schutz vor eingeschleusten Filtern).
+var MELDUNG_WERTE = {
+  quelle: ["feedback", "automatisch"],
+  art: ["fehler_tool", "fehler_text", "vorschlag", "sonstiges", "netz", "server", "programm"],
+  status: ["neu", "in_arbeit", "erledigt"],
+  seite: ["lehrer", "index", "gruppe"]
+};
+function meldungenFilter(auswahl, jetztMs){
+  var teile = [];
+  Object.keys(MELDUNG_WERTE).forEach(function(feld){
+    var w = auswahl[feld];
+    if (w && MELDUNG_WERTE[feld].indexOf(w) !== -1) teile.push(feld + ' = "' + w + '"');
+  });
+  var tage = Number(auswahl.tage);
+  if (tage > 0){
+    var ab = new Date(jetztMs - tage * 24 * 60 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19);
+    teile.push('created >= "' + ab + '"');
+  }
+  return teile.join(" && ");
+}
+
+// CSV für Excel (deutsch): Trennzeichen Semikolon, Felder in Anführungszeichen, Zeilenende CRLF.
+// Zellen, die mit = + - @ beginnen, erhalten ein ' davor (sonst führt Excel sie als Formel aus).
+function csvErstellen(kopf, zeilen){
+  function zelle(w){
+    var t = w == null ? "" : String(w);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
+  return [kopf].concat(zeilen).map(function(z){ return z.map(zelle).join(";"); }).join("\r\n");
+}
+
 window.LueckentextLogik = {
   ROLLEN: ROLLEN,
   norm: norm, mischen: mischen,
@@ -373,6 +407,7 @@ window.LueckentextLogik = {
   belegungAusEingaben: belegungAusEingaben, lueckeAnzeige: lueckeAnzeige, gefuellteLuecken: gefuellteLuecken,
   eingesetztVon: eingesetztVon, aufdeckenMoeglich: aufdeckenMoeglich, pruefenMoeglich: pruefenMoeglich,
   gruppeAuswerten: gruppeAuswerten, wortBenutzt: wortBenutzt,
-  startpasswort: startpasswort, texteZaehlen: texteZaehlen, kennungFuerKopie: kennungFuerKopie
+  startpasswort: startpasswort, texteZaehlen: texteZaehlen, kennungFuerKopie: kennungFuerKopie,
+  MELDUNG_WERTE: MELDUNG_WERTE, meldungenFilter: meldungenFilter, csvErstellen: csvErstellen
 };
 })();

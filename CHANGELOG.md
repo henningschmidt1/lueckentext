@@ -1,5 +1,28 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.11 – 11.12.2026
+
+Feedback und automatisches Fehlerprotokoll (Pflichtenheft Punkt 11; umfasst die geplanten Schritte 3.11–3.13). Voraussetzung: Datenbank 3.10 (Sammlung `meldungen`, Hook `lueckentext_meldungen.pb.js`, Rate Limit).
+
+### Neu
+- `protokoll.js` (neue gemeinsame Datei, von `lehrer.html`, `index.html` und `gruppe.html` geladen; Entscheidung 11.12.2026):
+  - Automatisches Fehlerprotokoll: angezeigte Fehler nach fehlgeschlagenen Serveranfragen (mit Statuscode, 0 = keine Verbindung), unerwartete Programmfehler (mit Datei und Zeile) und fehlerhafte Texte werden ohne Zutun gespeichert. Mitgesendet: Seite, Version, Aktion, Text-ID, Gruppengröße, Rolle, Gerätetyp; keine Eingaben, keine Passwörter. Auf der Lehrerseite setzt der Server das Konto aus der Anmeldung.
+  - Ohne Verbindung im Gerät zwischengespeichert (höchstens 20) und später gesendet (beim Laden der Seite und wenn das Gerät wieder online ist). Gleiche Einträge höchstens einmal pro Minute. Antworten 429 (zu viele Anfragen) werden nicht protokolliert, da die Meldung selbst wieder abgelehnt würde (Hinweis Server-Chat).
+  - Knopf „Feedback / Fehler melden“ in der Fußzeile aller Seiten: Art (Fehler im Tool, Fehler im Text, Vorschlag, Sonstiges), Nachricht bis 1000 Zeichen, Hinweis „Bitte keine Namen nennen.“, unsichtbares Lockfeld, 10 s Sperre nach dem Senden. Fehlt `protokoll.js`, laufen die Seiten ohne diese Funktionen weiter.
+- Lehrerseite, Bereich „Meldungen“ (nur Admins, Kopfzeile): Liste mit Filtern (Quelle, Art, Status, Seite, Zeitraum 7/30/180 Tage oder alle), Status und Notiz änderbar, „CSV herunterladen“ (Semikolon, UTF-8 mit BOM für Excel, Formeln entschärft). Alle Texte mit `textContent`.
+- Lehrerseite: Eingabehinweise, abgelaufene Anmeldung und falsches Passwort bei der Anmeldung werden nicht protokolliert.
+- `logik.js`: `meldungenFilter`, `csvErstellen`; `test.html` testet auch `protokoll.js` (119 Tests).
+- Browser-Test `Tests/test_3.11_protokoll.py` (OneDrive; Server nachgebildet): 39 Prüfungen.
+
+### Geändert
+- `index.html` (3.11), `gruppe.html` (3.11): Fehlerstellen melden an das Protokoll; `gruppe.html`: `hinweisZeigen(art, text, err, aktion)`.
+- `lehrer.html`: `api()` setzt `err.status` (0 = keine Verbindung).
+- `Tests/test_3.7_lehrer.py` und `test_3.9_lehrer.py`: Server-Nachbildung nimmt Meldungen an; prüfen zusätzlich das Protokoll (48 bzw. 27 Prüfungen).
+
+## Version 3.10 – 11.12.2026 (nur Datenbank und Server)
+
+Sammlung `meldungen` (Import `pocketbase_import_3.10_meldungen.json`), Hook `lueckentext_meldungen.pb.js` (Konto, Schule und Status beim Anlegen; täglicher Löschjob: automatische Einträge nach 30 Tagen, erledigtes Feedback nach 180 Tagen), Rate Limit `meldungen:create`. Löschjob täglich 03:17 UTC. Regeltest `Tests/test_3.10_meldungen_regeln.py` (OneDrive). Dateien nicht im Repository.
+
 ## Version 3.9 – 11.12.2026
 
 Lehrerseite: Texte freigeben und als eigenen Text kopieren (Pflichtenheft Punkt 10). Voraussetzung: Datenbank 3.8.

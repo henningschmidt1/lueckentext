@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Schülerseite – Version 3.1 – 04.12.2026 -->
+<!-- Kooperativer Lückentext – Schülerseite – Version 3.11 – 11.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -60,7 +60,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
   <h1 id="titel"></h1>
 </header>
 <main id="inhalt"><p class="laden">Text wird geladen …</p></main>
-<footer>Version 3.1 · 04.12.2026</footer>
+<footer id="fuss">Version 3.11 · 11.12.2026</footer>
 
 <div id="leiste" hidden>
   <div class="innen">
@@ -76,7 +76,8 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
 </div>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen (Zwischenspeicher des Browsers) -->
-<script src="logik.js?v=3.9"></script>
+<script src="logik.js?v=3.11"></script>
+<script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
 "use strict";
@@ -87,6 +88,12 @@ if (!L){
   document.getElementById("rollenname").textContent = "Fehler";
   document.getElementById("inhalt").textContent = "Die Datei logik.js konnte nicht geladen werden. Bitte die Seite neu laden.";
   return;
+}
+/* Feedback und Fehlerprotokoll aus protokoll.js; fehlt die Datei, läuft die Seite ohne Protokoll weiter */
+var P = window.LueckentextProtokoll;
+if (!P){
+  console.warn("protokoll.js nicht geladen – Seite läuft ohne Feedback und Fehlerprotokoll.");
+  P = { einrichten: function(){}, fehler: function(){}, serverFehler: function(){} };
 }
 var importLesen = L.importLesen, rollenIndex = L.rollenIndex, lueckeGehoert = L.lueckeGehoert,
     woerterFuer = L.woerterFuer, loesungswortTeil = L.loesungswortTeil, eigeneLuecken = L.eigeneLuecken,
@@ -157,7 +164,7 @@ function textLaden(id){
       clearTimeout(timer);
       if (antwort.status === 404) throw new Error("unbekannt");
       if (antwort.status === 429) throw new Error("zuviel");
-      if (!antwort.ok) throw new Error("server");
+      if (!antwort.ok){ var f = new Error("server"); f.status = antwort.status; throw f; }
       return antwort.json();
     },
     function(){
@@ -417,6 +424,7 @@ function spielStarten(daten, n, rolle, textId){
    Ablauf
    ===================================================================== */
 var adresse = adresseLesen();
+P.einrichten({ seite: "index", version: "3.11", textId: adresse.text, n: adresse.n, rolle: adresse.rolle, knopfIn: document.getElementById("fuss") });
 if (adresse.fehler.length){
   meldungZeigen("Link unvollständig", adresse.fehler);
   return;
@@ -426,15 +434,20 @@ textLaden(adresse.text).then(function(datensatz){
   if (!daten.titel && datensatz.titel) daten.titel = datensatz.titel;
   if (daten.fehler.length){
     meldungZeigen("Fehler im Text", ["Dieser Text kann nicht gestartet werden. Bitte die Lehrkraft informieren."].concat(daten.fehler));
+    P.fehler("fehler_text", "Text laden", daten.fehler.join(" "));
     return;
   }
   if (daten.luecken.length < adresse.n){
     meldungZeigen("Text zu kurz", ["Dieser Text hat nur " + daten.luecken.length + " Lücken und reicht nicht für eine Gruppe mit " + adresse.n + " Personen. Bitte die Lehrkraft informieren."]);
+    P.fehler("fehler_text", "Text laden", "Text zu kurz: " + daten.luecken.length + " Lücken bei Gruppengröße " + adresse.n);
     return;
   }
   spielStarten(daten, adresse.n, adresse.rolle, adresse.text);
 }).catch(function(err){
   var art = err && err.message;
+  var status = { unbekannt: 404, zuviel: 429, netz: 0 }[art];
+  if (art === "server") status = err.status || 500;
+  if (status !== undefined) P.serverFehler("Text laden", "Text konnte nicht geladen werden (" + art + ")", status);
   if (art === "unbekannt") meldungZeigen("Text nicht gefunden", ["Diesen Text gibt es nicht (mehr). Bitte den QR-Code erneut scannen oder die Lehrkraft fragen."]);
   else if (art === "zuviel") meldungZeigen("Zu viele Anfragen", ["Der Server ist gerade ausgelastet. Bitte eine Minute warten und die Seite neu laden."]);
   else if (art === "server") meldungZeigen("Serverfehler", ["Der Text konnte nicht geladen werden. Bitte die Seite neu laden; wenn es weiter nicht klappt, die Lehrkraft informieren."]);
