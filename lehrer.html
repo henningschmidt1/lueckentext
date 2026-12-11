@@ -81,13 +81,19 @@ td.klein{font-size:13px}
 .notiz{display:flex;gap:4px;align-items:center}
 .notiz input{padding:4px 6px;font-size:14px;min-width:90px}
 select.status{padding:4px 6px;font-size:14px;width:auto}
+/* Version 3.13: Fächer */
+.fachneu{display:flex;gap:6px;margin-top:6px}
+.fachneu input{padding:6px 8px;flex:1;min-width:0}
+.fachneu .btn{white-space:nowrap}
+td .fachname{padding:4px 6px;font-size:15px;min-width:120px}
+select.klein{padding:4px 6px;font-size:14px;width:auto;max-width:180px}
 </style>
 </head>
 <body>
 
 <header>
   <b>Lückentext – Lehrerbereich</b>
-  <span class="konto" id="konto" hidden><span id="kontoname"></span> · <span id="kollegiumNav" hidden><button type="button" id="kollegiumKnopf">Kollegium</button> · <button type="button" id="meldungenKnopf">Meldungen</button> · </span><button type="button" id="passwortKnopf">Passwort ändern</button> · <button type="button" id="abmelden">Abmelden</button></span>
+  <span class="konto" id="konto" hidden><span id="kontoname"></span> · <span id="kollegiumNav" hidden><button type="button" id="kollegiumKnopf">Kollegium</button> · <button type="button" id="meldungenKnopf">Meldungen</button> · <button type="button" id="faecherKnopf">Fächer</button> · </span><button type="button" id="passwortKnopf">Passwort ändern</button> · <button type="button" id="abmelden">Abmelden</button></span>
 </header>
 
 <main>
@@ -113,6 +119,7 @@ select.status{padding:4px 6px;font-size:14px;width:auto}
       <div class="knoepfe" style="margin:0 0 12px">
         <button class="btn primaer" type="button" id="neuerText">+ Neuer Text</button>
         <input type="search" id="suche" placeholder="Suchen (Kennung, Titel, Fach) …" style="max-width:300px">
+        <select id="fachFilter" aria-label="Fach" style="max-width:220px"><option value="">Alle Fächer</option></select>
         <button class="btn" type="button" id="neuLaden">Aktualisieren</button>
       </div>
       <div class="meldung" id="textmeldung" hidden></div>
@@ -201,6 +208,26 @@ select.status{padding:4px 6px;font-size:14px;width:auto}
     </div>
   </section>
 
+  <!-- ============ FÄCHER (Version 3.13, nur für Admins der Schule) ============ -->
+  <section id="bereichFaecher" hidden>
+    <div class="knoepfe" style="margin:0 0 12px"><button class="btn" type="button" id="faecherZurueck">← Zurück</button></div>
+    <div class="karte">
+      <h2>Fächerliste Ihrer Schule</h2>
+      <p class="unter">Alle Lehrkräfte wählen beim Anlegen eines Textes ein Fach aus dieser Liste und können neue Fächer eintragen. Hier korrigieren Sie Schreibweisen und legen doppelte Fächer zusammen; die Texte gehen dabei auf das verbleibende Fach über. Löschen ist nur bei Fächern ohne Texte möglich.</p>
+      <div class="knoepfe" style="margin:0 0 10px">
+        <button class="btn" type="button" id="faecherUebernehmen">Aus vorhandenen Texten übernehmen</button>
+        <button class="btn" type="button" id="faecherNeuLaden">Aktualisieren</button>
+      </div>
+      <p class="unter" id="faecherOhne"></p>
+      <div class="meldung" id="faecherMeldung" hidden></div>
+      <table>
+        <thead><tr><th>Fach</th><th class="zahl">Texte</th><th>Aktionen</th></tr></thead>
+        <tbody id="faecherListe"></tbody>
+      </table>
+      <div class="fachneu" style="margin-top:12px;max-width:420px"><input id="faecherNeu" maxlength="60" placeholder="Neues Fach" autocomplete="off"><button class="btn klein" type="button" id="faecherNeuKnopf">Fach hinzufügen</button></div>
+    </div>
+  </section>
+
   <!-- ============ NEUER TEXT ============ -->
   <section id="bereichNeu" hidden>
     <div class="knoepfe" style="margin:0 0 12px"><button class="btn" type="button" id="zurueck">← Zurück zu „Meine Texte“</button></div>
@@ -213,7 +240,9 @@ select.status{padding:4px 6px;font-size:14px;width:auto}
       <h2><span class="schritt">1</span>Vorlage für die KI</h2>
       <p class="unter">Angaben ausfüllen, Vorlage kopieren und in die eigene KI einfügen.</p>
       <div class="reihe">
-        <div><label for="nFach">Fach</label><input id="nFach" value="BWL" maxlength="60"></div>
+        <div><label for="nFach">Fach</label><select id="nFach"></select>
+          <div class="fachneu" id="fachNeuBox" hidden><input id="nFachNeu" maxlength="60" placeholder="Name des neuen Fachs" autocomplete="off"><button class="btn klein" type="button" id="fachNeuKnopf">Hinzufügen</button></div>
+          <div class="meldung" id="fachMeldung" hidden></div></div>
         <div><label for="nKlasse">Klasse / Bildungsgang</label><input id="nKlasse" placeholder="z. B. HB5a" maxlength="60"></div>
         <div><label for="nThema">Thema</label><input id="nThema" placeholder="z. B. Kaufvertrag" maxlength="200"></div>
         <div><label for="nSchwierigkeit">Schwierigkeitsgrad</label><select id="nSchwierigkeit"><option>leicht</option><option selected>mittel</option><option>schwer</option></select></div>
@@ -297,7 +326,7 @@ select.status{padding:4px 6px;font-size:14px;width:auto}
 <footer id="fuss">Lehrerseite · Version <span id="version"></span> · 11.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
-<script src="logik.js?v=3.11"></script>
+<script src="logik.js?v=3.13"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script src="qrcodegen-1.8.0.js"></script>
 <script>
@@ -308,7 +337,7 @@ select.status{padding:4px 6px;font-size:14px;width:auto}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.11",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "3.13",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -442,6 +471,7 @@ function anmeldungZeigen(hinweis){
   $("bereichPasswort").hidden = true;
   $("bereichKollegium").hidden = true;
   $("bereichMeldungen").hidden = true;
+  $("bereichFaecher").hidden = true;
   startpasswortVerbergen();
   $("konto").hidden = true;
   $("bereichAnmeldung").hidden = false;
@@ -481,6 +511,7 @@ function angemeldet(){
   $("kontoname").textContent = "Angemeldet als " + (sitzung.record.name || sitzung.record.email || "Lehrkraft");
   $("kollegiumNav").hidden = sitzung.record.admin !== true;
   $("bereichTexte").hidden = false;
+  faecherLaden();
   texteLaden();
 }
 
@@ -506,6 +537,7 @@ function start(){
 var texte = [];
 
 var freieTexte = [];
+var texteGeladen = false, freiGeladen = false;   // Listen erst zeichnen, wenn geladen (Fächerliste kann früher ankommen)
 var SPALTEN_TEXTE = 7, SPALTEN_FREI = 6;
 
 function texteLaden(){
@@ -514,9 +546,10 @@ function texteLaden(){
   $("textliste").appendChild(zeile("Texte werden geladen …", SPALTEN_TEXTE));
   // Nur eigene Texte: Admins dürfen laut List-Regel auch Texte der Kollegen lesen (Version 3.6), die gehören nicht hierher
   var filter = encodeURIComponent('besitzer = "' + sitzung.record.id + '"');
-  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&filter=" + filter + "&fields=id,kennung,titel,fach,luecken,updated,freigabe_schule")
+  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&filter=" + filter + "&fields=id,kennung,titel,fach,fach_id,luecken,updated,freigabe_schule")
     .then(function(antwort){
       texte = antwort.items || [];
+      texteGeladen = true;
       listeZeichnen();
     })
     .catch(function(err){
@@ -539,16 +572,17 @@ function listeZeichnen(){
   var liste = $("textliste");
   liste.textContent = "";
   var treffer = texte.filter(function(t){
-    return !suche || [t.kennung, t.titel, t.fach].join(" ").toLowerCase().indexOf(suche) !== -1;
+    return L.fachPasst(t, $("fachFilter").value) &&
+           (!suche || [t.kennung, t.titel, L.fachName(t, faecherNachId)].join(" ").toLowerCase().indexOf(suche) !== -1);
   });
   if (!texte.length){ liste.appendChild(zeile("Noch keine Texte vorhanden.", SPALTEN_TEXTE)); return; }
-  if (!treffer.length){ liste.appendChild(zeile("Kein Text passt zur Suche.", SPALTEN_TEXTE)); return; }
+  if (!treffer.length){ liste.appendChild(zeile("Kein Text passt zu Suche bzw. Fach.", SPALTEN_TEXTE)); return; }
   treffer.forEach(function(t){
     var tr = el("tr");
     var tdKennung = el("td"); tdKennung.appendChild(el("span", "code", t.kennung));
     tr.appendChild(tdKennung);
     tr.appendChild(el("td", null, t.titel));
-    tr.appendChild(el("td", "nebensache", t.fach || ""));
+    tr.appendChild(el("td", "nebensache", L.fachName(t, faecherNachId)));
     tr.appendChild(el("td", "zahl nebensache", String(t.luecken)));
     tr.appendChild(el("td", "nebensache", datumDeutsch(t.updated)));
     var tdFrei = el("td");
@@ -612,9 +646,10 @@ function freieTexteLaden(){
   $("freiliste").textContent = "";
   $("freiliste").appendChild(zeile("Texte werden geladen …", SPALTEN_FREI));
   var filter = encodeURIComponent('besitzer != "' + sitzung.record.id + '" && (freigabe_schule = true || freigabe_alle = true)');
-  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&filter=" + filter + "&fields=id,titel,fach,klasse,luecken,updated")
+  api("GET", "/api/collections/texte/records?perPage=500&sort=-updated&filter=" + filter + "&fields=id,titel,fach,fach_id,klasse,luecken,updated")
     .then(function(antwort){
       freieTexte = antwort.items || [];
+      freiGeladen = true;
       freiZeichnen();
     }, function(err){
       if (sitzungAbgelaufen(err)) return;
@@ -627,14 +662,15 @@ function freiZeichnen(){
   var liste = $("freiliste");
   liste.textContent = "";
   var treffer = freieTexte.filter(function(t){
-    return !suche || [t.titel, t.fach, t.klasse].join(" ").toLowerCase().indexOf(suche) !== -1;
+    return L.fachPasst(t, $("fachFilter").value) &&
+           (!suche || [t.titel, L.fachName(t, faecherNachId), t.klasse].join(" ").toLowerCase().indexOf(suche) !== -1);
   });
   if (!freieTexte.length){ liste.appendChild(zeile("Zurzeit sind keine Texte freigegeben.", SPALTEN_FREI)); return; }
-  if (!treffer.length){ liste.appendChild(zeile("Kein freigegebener Text passt zur Suche.", SPALTEN_FREI)); return; }
+  if (!treffer.length){ liste.appendChild(zeile("Kein freigegebener Text passt zu Suche bzw. Fach.", SPALTEN_FREI)); return; }
   treffer.forEach(function(t){
     var tr = el("tr");
     tr.appendChild(el("td", null, t.titel));
-    tr.appendChild(el("td", "nebensache", t.fach || ""));
+    tr.appendChild(el("td", "nebensache", L.fachName(t, faecherNachId)));
     tr.appendChild(el("td", "nebensache", t.klasse || ""));
     tr.appendChild(el("td", "zahl nebensache", String(t.luecken)));
     tr.appendChild(el("td", "nebensache", datumDeutsch(t.updated)));
@@ -658,7 +694,9 @@ function textKopieren(t, knopf){
     .then(function(orig){
       var kennung = L.kennungFuerKopie(orig.kennung, texte.map(function(x){ return x.kennung; }));
       return api("POST", "/api/collections/texte/records", {
-        kennung: kennung, titel: orig.titel, fach: orig.fach, klasse: orig.klasse, thema: orig.thema,
+        kennung: kennung, titel: orig.titel, klasse: orig.klasse, thema: orig.thema,
+        // Fach: aus der eigenen Fächerliste, sonst nur der Name (Original aus einer anderen Schule, ab Version 5)
+        fach_id: faecherNachId[orig.fach_id] ? orig.fach_id : "", fach: L.fachName(orig, faecherNachId),
         schwierigkeit: orig.schwierigkeit, luecken: orig.luecken, woerter: orig.woerter, importtext: orig.importtext,
         besitzer: sitzung.record.id, schule: sitzung.record.schule
       }).then(function(kopie){
@@ -792,10 +830,10 @@ function stufeWaehlen(luecken){
 
 function vorlageAktualisieren(){
   $("nVorlage").value = L.vorlageErstellen({
-    fach: $("nFach").value, klasse: $("nKlasse").value, thema: $("nThema").value, schwierigkeit: $("nSchwierigkeit").value
+    fach: fachGewaehlt().name, klasse: $("nKlasse").value, thema: $("nThema").value, schwierigkeit: $("nSchwierigkeit").value
   }, stufe());
 }
-["nFach", "nKlasse", "nThema", "nSchwierigkeit"].forEach(function(id){ $(id).addEventListener("input", vorlageAktualisieren); });
+["nKlasse", "nThema", "nSchwierigkeit"].forEach(function(id){ $(id).addEventListener("input", vorlageAktualisieren); });
 $("nStufe").addEventListener("change", function(){ vorlageAktualisieren(); pruefungVerwerfen(); });
 
 $("vorlageKopieren").addEventListener("click", function(){
@@ -880,13 +918,15 @@ $("speichern").addEventListener("click", function(){
   var d = L.importLesen(importtext, stufe().luecken);
   if (d.fehler.length){ meldung(box, "fehler", "Der Text ist mit diesem Titel nicht gültig: " + d.fehler.join(" ")); return; }
   if (!sitzung.record.schule){ meldung(box, "fehler", "Ihrem Konto ist keine Schule zugeordnet. Bitte im PocketBase-Admin nachtragen."); return; }
+  var fach = fachGewaehlt();
+  // Pflichtfeld, sobald die Schule eine Fächerliste hat (Entscheidung 11.12.2026)
+  if (faecher.length && !fach.id){ meldung(box, "fehler", "Bitte in Schritt 1 ein Fach wählen."); return; }
   var knopf = $("speichern");
   knopf.disabled = true;
   meldung(box, "", "");
   var felder = {
     kennung: kennung,
     titel: titel,
-    fach: $("nFach").value.trim(),
     klasse: $("nKlasse").value.trim(),
     thema: $("nThema").value.trim(),
     schwierigkeit: $("nSchwierigkeit").value,
@@ -894,6 +934,8 @@ $("speichern").addEventListener("click", function(){
     woerter: geprueft.woerter,
     importtext: importtext
   };
+  // Ohne Fächerliste und ohne Auswahl bleibt ein bisher eingetipptes Fach beim Bearbeiten erhalten
+  if (fach.id || !bearbeiteId){ felder.fach_id = fach.id; felder.fach = fach.name; }
   // Neu: Besitzer und Schule aus dem Konto; Bearbeiten: beide bleiben unverändert (nicht mitsenden)
   var anfrage = bearbeiteId
     ? api("PATCH", "/api/collections/texte/records/" + encodeURIComponent(bearbeiteId), felder)
@@ -975,7 +1017,7 @@ function kopfZeigen(kennung){
 function formularOeffnen(d){
   pruefungVerwerfen();
   bearbeiteId = d ? d.id : null;
-  $("nFach").value = d ? (d.fach || "") : "BWL";
+  fachVorauswahl(d);
   $("nKlasse").value = d ? (d.klasse || "") : "";
   $("nThema").value = d ? (d.thema || "") : "";
   $("nSchwierigkeit").value = d && d.schwierigkeit ? d.schwierigkeit : "mittel";
@@ -1557,12 +1599,12 @@ $("qrUnten").addEventListener("click", function(){ qrOeffnen(gespeicherterText);
    BAUSTEIN: Navigation zu „Passwort ändern“ und „Kollegium“ (Version 3.7)
    „← Zurück“ führt in den vorher sichtbaren Bereich (ein halb bearbeiteter Text bleibt erhalten).
    ===================================================================== */
-var HAUPTBEREICHE = ["bereichTexte", "bereichNeu", "bereichQR", "bereichPasswort", "bereichKollegium", "bereichMeldungen"];
+var HAUPTBEREICHE = ["bereichTexte", "bereichNeu", "bereichQR", "bereichPasswort", "bereichKollegium", "bereichMeldungen", "bereichFaecher"];
 var vorherBereich = "bereichTexte";
 function bereichWechseln(ziel){
   var aktuell = HAUPTBEREICHE.filter(function(b){ return !$(b).hidden; })[0];
   if (aktuell === ziel) return;
-  if (aktuell && ["bereichPasswort", "bereichKollegium", "bereichMeldungen"].indexOf(aktuell) === -1) vorherBereich = aktuell;
+  if (aktuell && ["bereichPasswort", "bereichKollegium", "bereichMeldungen", "bereichFaecher"].indexOf(aktuell) === -1) vorherBereich = aktuell;
   HAUPTBEREICHE.forEach(function(b){ $(b).hidden = b !== ziel; });
   window.scrollTo(0, 0);
 }
@@ -1769,6 +1811,249 @@ $("kontoFormular").addEventListener("submit", function(e){
       if (err.art === "ungueltig" && felder.email) meldung(box, "fehler", "Diese E-Mail-Adresse ist ungültig oder schon vergeben.");
       else meldung(box, "fehler", "Anlegen fehlgeschlagen: " + fehlertext(err));
     })
+    .then(function(){ knopf.disabled = false; });
+});
+
+/* =====================================================================
+   BAUSTEIN: Fächerliste (Version 3.13)
+   Sammlung `faecher` je Schule (Import 3.12): alle Lehrkräfte lesen und legen an, der Admin benennt um, legt
+   zusammen (Route des Hooks lueckentext_faecher.pb.js) und löscht Fächer ohne Texte. Texte verweisen über
+   fach_id; das Textfeld `fach` behält den Namen (Anzeige, falls kein Fach aus der Liste zugeordnet ist).
+   ===================================================================== */
+var faecher = [], faecherNachId = {}, schulTexte = [];
+var FACH_NEU = "__neu";
+var FILTER_SCHLUESSEL = "lueckentext-fachfilter";
+
+function faecherLaden(){
+  return api("GET", "/api/collections/faecher/records?perPage=500&sort=name&fields=id,name")
+    .then(function(antwort){
+      faecher = antwort.items || [];
+      faecherNachId = {};
+      faecher.forEach(function(f){ faecherNachId[f.id] = f; });
+      fachAuswahlenZeichnen();
+      if (texteGeladen) listeZeichnen();
+      if (freiGeladen) freiZeichnen();
+    }, function(err){
+      if (sitzungAbgelaufen(err)) return;
+      meldung($("textmeldung"), "fehler", "Die Fächerliste konnte nicht geladen werden: " + fehlertext(err));
+    });
+}
+function option(wert, text){ var o = el("option", null, text); o.value = wert; return o; }
+function fachAuswahlenZeichnen(){
+  // Filter über beiden Listen; Auswahl bleibt auf dem Gerät gespeichert
+  var filter = $("fachFilter"), alt = filter.value || gespeicherterFilter();
+  filter.textContent = "";
+  filter.appendChild(option("", "Alle Fächer"));
+  faecher.forEach(function(f){ filter.appendChild(option(f.id, f.name)); });
+  filter.appendChild(option("ohne", "ohne Fach (nicht aus der Liste)"));
+  filter.value = alt === "ohne" || faecherNachId[alt] ? alt : "";
+  // Auswahl in „Neuer Text“
+  var wahl = $("nFach"), bisher = wahl.value;
+  wahl.textContent = "";
+  wahl.appendChild(option("", faecher.length ? "– Fach wählen –" : "– noch keine Fächerliste –"));
+  faecher.forEach(function(f){ wahl.appendChild(option(f.id, f.name)); });
+  wahl.appendChild(option(FACH_NEU, "+ neues Fach …"));
+  wahl.value = faecherNachId[bisher] ? bisher : "";
+}
+function gespeicherterFilter(){
+  try { return window.localStorage.getItem(FILTER_SCHLUESSEL) || ""; }
+  catch (err){ console.warn("Fach-Filter nicht lesbar.", err); return ""; }
+}
+$("fachFilter").addEventListener("change", function(){
+  try { window.localStorage.setItem(FILTER_SCHLUESSEL, $("fachFilter").value); }
+  catch (err){ console.warn("Fach-Filter kann nicht gespeichert werden.", err); }
+  listeZeichnen();
+  freiZeichnen();
+});
+
+// Gewähltes Fach in „Neuer Text“: { id, name } oder leer
+function fachGewaehlt(){
+  var f = faecherNachId[$("nFach").value];
+  return f ? { id: f.id, name: f.name } : { id: "", name: "" };
+}
+// Beim Öffnen: Fach des Textes; bisher nur eingetipptes Fach mit gleicher Schreibweise wird zugeordnet
+function fachVorauswahl(d){
+  $("fachNeuBox").hidden = true;
+  meldung($("fachMeldung"), "", "");
+  var f = d && (faecherNachId[d.fach_id] || L.fachFinden(d.fach, faecher));
+  $("nFach").value = f ? f.id : "";
+  if (d && !f && d.fach) meldung($("fachMeldung"), "warnung", "Bisher eingetragen: „" + d.fach + "“ – bitte ein Fach aus der Liste wählen oder als neues Fach hinzufügen.");
+}
+$("nFach").addEventListener("change", function(){
+  var neu = $("nFach").value === FACH_NEU;
+  $("fachNeuBox").hidden = !neu;
+  if (neu){ $("nFachNeu").value = ""; $("nFachNeu").focus(); }
+  else meldung($("fachMeldung"), "", "");
+  vorlageAktualisieren();
+});
+
+// Fach anlegen (alle Lehrkräfte): gleiche Schreibweise ohne Groß-/Kleinschreibung → vorhandenes Fach verwenden.
+// Liefert ein Promise mit { fach, vorhanden }.
+function fachAnlegen(eingabe){
+  var name = L.fachNormalisieren(eingabe);
+  if (!name) return Promise.reject(Object.assign(new Error("leer"), { art: "leer" }));
+  var vorhanden = L.fachFinden(name, faecher);
+  if (vorhanden) return Promise.resolve({ fach: vorhanden, vorhanden: true });
+  return api("POST", "/api/collections/faecher/records", { name: name, schule: sitzung.record.schule })
+    .then(function(f){ return faecherLaden().then(function(){ return { fach: faecherNachId[f.id] || f, vorhanden: false }; }); },
+      function(err){
+        // gleichzeitig von jemand anderem angelegt (eindeutig je Schule): Liste neu laden und vorhandenes nehmen
+        if (err.art === "ungueltig") return faecherLaden().then(function(){
+          var f = L.fachFinden(name, faecher);
+          if (f) return { fach: f, vorhanden: true };
+          throw err;
+        });
+        throw err;
+      });
+}
+function fachFehlertext(err){
+  if (err.art === "leer") return "Bitte einen Namen für das Fach eingeben.";
+  if (sitzungAbgelaufen(err)) return "";
+  return "Fach konnte nicht angelegt werden: " + fehlertext(err);
+}
+$("fachNeuKnopf").addEventListener("click", function(){
+  var knopf = $("fachNeuKnopf");
+  knopf.disabled = true;
+  fachAnlegen($("nFachNeu").value).then(function(r){
+    $("nFach").value = r.fach.id;
+    $("fachNeuBox").hidden = true;
+    meldung($("fachMeldung"), "ok", r.vorhanden ? "„" + r.fach.name + "“ gibt es schon und ist jetzt ausgewählt." : "Fach „" + r.fach.name + "“ angelegt und ausgewählt.");
+    vorlageAktualisieren();
+    formularGeaendert();
+  }, function(err){
+    var t = fachFehlertext(err);
+    if (t) meldung($("fachMeldung"), "fehler", t);
+  }).then(function(){ knopf.disabled = false; });
+});
+fachAuswahlenZeichnen();   // Grundzustand vor dem Laden der Liste
+$("nFachNeu").addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); $("fachNeuKnopf").click(); } });
+
+/* ---------- Bereich „Fächer“ (Admin) ---------- */
+$("faecherKnopf").addEventListener("click", function(){
+  meldung($("faecherMeldung"), "", "");
+  bereichWechseln("bereichFaecher");
+  faecherVerwaltungLaden();
+});
+$("faecherZurueck").addEventListener("click", zurueckWechseln);
+$("faecherNeuLaden").addEventListener("click", faecherVerwaltungLaden);
+
+function faecherVerwaltungLaden(){
+  var liste = $("faecherListe");
+  liste.textContent = "";
+  liste.appendChild(zeile("Fächer werden geladen …", 3));
+  // Admins lesen alle Texte ihrer Schule (List-Regel `texte`); nur fach_id und fach für die Anzahl
+  return Promise.all([faecherLaden(), alleSeiten("/api/collections/texte/records?perPage=500&fields=fach_id,fach")])
+    .then(function(r){
+      schulTexte = r[1];
+      faecherZeichnen();
+    }, function(err){
+      if (sitzungAbgelaufen(err)) return;
+      liste.textContent = "";
+      meldung($("faecherMeldung"), "fehler", "Fächer konnten nicht geladen werden: " + fehlertext(err));
+    });
+}
+function faecherZeichnen(){
+  var liste = $("faecherListe"), anzahl = L.texteZaehlen(schulTexte, "fach_id");
+  var ohne = schulTexte.filter(function(t){ return !t.fach_id && String(t.fach || "").trim(); }).length;
+  $("faecherOhne").textContent = ohne
+    ? ohne + (ohne === 1 ? " Text hat" : " Texte haben") + " noch kein Fach aus der Liste (nur eingetippt). „Aus vorhandenen Texten übernehmen“ legt die fehlenden Fächer an und ordnet diese Texte zu."
+    : "";
+  liste.textContent = "";
+  if (!faecher.length){ liste.appendChild(zeile("Noch keine Fächer. Fächer hinzufügen oder aus vorhandenen Texten übernehmen.", 3)); return; }
+  faecher.forEach(function(f){
+    var tr = el("tr"), n = anzahl[f.id] || 0;
+    var tdName = el("td"), box = el("div", "notiz"), eingabe = el("input", "fachname");
+    eingabe.value = f.name; eingabe.maxLength = 60; eingabe.setAttribute("aria-label", "Name des Fachs");
+    var speichern = el("button", "btn klein", "Umbenennen"); speichern.type = "button";
+    speichern.addEventListener("click", function(){ fachUmbenennen(f, eingabe, speichern); });
+    box.appendChild(eingabe); box.appendChild(speichern);
+    tdName.appendChild(box);
+    tr.appendChild(tdName);
+    tr.appendChild(el("td", "zahl", String(n)));
+    var tdAktion = el("td");
+    if (faecher.length > 1){
+      var ziel = el("select", "klein"); ziel.setAttribute("aria-label", "Zusammenlegen mit");
+      ziel.appendChild(option("", "zusammenlegen mit …"));
+      faecher.forEach(function(g){ if (g.id !== f.id) ziel.appendChild(option(g.id, g.name)); });
+      var zusammen = el("button", "btn klein", "Zusammenlegen"); zusammen.type = "button";
+      zusammen.addEventListener("click", function(){ zusammenlegenAbfrage(tr, f, n, faecherNachId[ziel.value]); });
+      tdAktion.appendChild(ziel); tdAktion.appendChild(zusammen);
+    }
+    var loeschen = el("button", "btn klein gefahr", "Löschen"); loeschen.type = "button";
+    loeschen.disabled = n > 0;
+    loeschen.title = n > 0 ? "Fächer mit Texten können nur zusammengelegt werden." : "";
+    loeschen.addEventListener("click", function(){ fachLoeschAbfrage(tr, f); });
+    tdAktion.appendChild(loeschen);
+    tr.appendChild(tdAktion);
+    liste.appendChild(tr);
+  });
+}
+function faecherFehler(prefix, err){
+  if (sitzungAbgelaufen(err)) return;
+  var feld = err.daten && err.daten.data && err.daten.data.name;
+  if (err.art === "ungueltig" && feld) meldung($("faecherMeldung"), "fehler", prefix + "Ein Fach mit diesem Namen gibt es schon. Doppelte Fächer bitte zusammenlegen.");
+  else meldung($("faecherMeldung"), "fehler", prefix + ((err.daten && err.daten.message && err.art === "ungueltig") ? err.daten.message : fehlertext(err)));
+}
+function fachUmbenennen(f, eingabe, knopf){
+  var name = L.fachNormalisieren(eingabe.value);
+  if (!name){ meldung($("faecherMeldung"), "fehler", "Bitte einen Namen eingeben."); return; }
+  if (name === f.name) return;
+  var gleich = L.fachFinden(name, faecher);
+  if (gleich && gleich.id !== f.id){ meldung($("faecherMeldung"), "fehler", "„" + gleich.name + "“ gibt es schon. Zum Vereinen bitte „Zusammenlegen“ verwenden."); return; }
+  knopf.disabled = true;
+  api("PATCH", "/api/collections/faecher/records/" + encodeURIComponent(f.id), { name: name })
+    .then(function(){
+      meldung($("faecherMeldung"), "ok", "„" + f.name + "“ heißt jetzt „" + name + "“. Alle Texte zeigen den neuen Namen.");
+      return faecherVerwaltungLaden();
+    }, function(err){ eingabe.value = f.name; faecherFehler("Umbenennen fehlgeschlagen: ", err); })
+    .then(function(){ knopf.disabled = false; });
+}
+function zusammenlegenAbfrage(tr, f, n, ziel){
+  if (!ziel){ meldung($("faecherMeldung"), "fehler", "Bitte auswählen, mit welchem Fach „" + f.name + "“ zusammengelegt werden soll."); return; }
+  abfrageZeile(tr, 3, "„" + f.name + "“ mit „" + ziel.name + "“ zusammenlegen? " + (n === 1 ? "Der Text erhält" : "Alle " + n + " Texte erhalten") +
+    " das Fach „" + ziel.name + "“, danach wird „" + f.name + "“ gelöscht.", "Zusammenlegen", function(){
+    return api("POST", "/api/lueckentext/faecher/zusammenlegen", { von: f.id, nach: ziel.id })
+      .then(function(r){
+        meldung($("faecherMeldung"), "ok", "Zusammengelegt: " + (r && r.texte || 0) + " Texte haben jetzt das Fach „" + ziel.name + "“.");
+        texteLaden();
+        return faecherVerwaltungLaden();
+      }, function(err){ faecherFehler("Zusammenlegen fehlgeschlagen: ", err); });
+  });
+}
+function fachLoeschAbfrage(tr, f){
+  abfrageZeile(tr, 3, "Fach „" + f.name + "“ löschen?", "Löschen", function(){
+    return api("DELETE", "/api/collections/faecher/records/" + encodeURIComponent(f.id))
+      .then(function(){
+        meldung($("faecherMeldung"), "ok", "Fach „" + f.name + "“ gelöscht.");
+        return faecherVerwaltungLaden();
+      }, function(err){ faecherFehler("Löschen fehlgeschlagen: ", err); });
+  });
+}
+$("faecherNeuKnopf").addEventListener("click", function(){
+  var knopf = $("faecherNeuKnopf");
+  knopf.disabled = true;
+  fachAnlegen($("faecherNeu").value).then(function(r){
+    $("faecherNeu").value = "";
+    meldung($("faecherMeldung"), r.vorhanden ? "warnung" : "ok", r.vorhanden ? "„" + r.fach.name + "“ gibt es schon." : "Fach „" + r.fach.name + "“ hinzugefügt.");
+    return faecherVerwaltungLaden();
+  }, function(err){
+    var t = fachFehlertext(err);
+    if (t) meldung($("faecherMeldung"), "fehler", t);
+  }).then(function(){ knopf.disabled = false; });
+});
+$("faecherNeu").addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); $("faecherNeuKnopf").click(); } });
+$("faecherUebernehmen").addEventListener("click", function(){
+  var knopf = $("faecherUebernehmen");
+  knopf.disabled = true;
+  meldung($("faecherMeldung"), "", "");
+  api("POST", "/api/lueckentext/faecher/uebernehmen", {})
+    .then(function(r){
+      meldung($("faecherMeldung"), "ok", r.zugeordnet
+        ? (r.neu === 1 ? "1 Fach" : r.neu + " Fächer") + " angelegt, " + r.zugeordnet + " Texte zugeordnet. Bitte die Liste auf Schreibfehler und doppelte Fächer prüfen."
+        : "Keine Texte ohne Fach gefunden – nichts zu übernehmen.");
+      texteLaden();
+      return faecherVerwaltungLaden();
+    }, function(err){ faecherFehler("Übernehmen fehlgeschlagen: ", err); })
     .then(function(){ knopf.disabled = false; });
 });
 

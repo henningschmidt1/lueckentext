@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 3.11 – 11.12.2026
+   Version 3.13 – 11.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -340,10 +340,11 @@ function startpasswort(zufall){
   return z.length < 12 ? null : z.slice(0, 4) + "-" + z.slice(4, 8) + "-" + z.slice(8);
 }
 
-// Anzahl Texte je Konto: { kontoId: Anzahl } aus einer Liste von Texten mit Feld besitzer
-function texteZaehlen(texte){
+// Anzahl Texte je Wert eines Feldes: { wert: Anzahl }; Standard: je Konto (Feld besitzer), ab 3.13 auch je Fach (fach_id)
+function texteZaehlen(texte, feld){
+  feld = feld || "besitzer";
   var z = {};
-  texte.forEach(function(t){ z[t.besitzer] = (z[t.besitzer] || 0) + 1; });
+  texte.forEach(function(t){ z[t[feld]] = (z[t[feld]] || 0) + 1; });
   return z;
 }
 
@@ -395,6 +396,32 @@ function csvErstellen(kopf, zeilen){
   return [kopf].concat(zeilen).map(function(z){ return z.map(zelle).join(";"); }).join("\r\n");
 }
 
+/* ---------- Version 3.13: Fächerliste je Schule ---------- */
+// Name eines Fachs vereinheitlichen: Leerzeichen am Rand weg, mehrere Leerzeichen zu einem, höchstens 60 Zeichen
+function fachNormalisieren(name){
+  return String(name || "").trim().replace(/\s+/g, " ").slice(0, 60);
+}
+// Vorhandenes Fach mit gleicher Schreibweise (ohne Groß-/Kleinschreibung und Leerzeichen) oder null
+function fachFinden(name, faecher){
+  var k = fachNormalisieren(name).toLowerCase();
+  if (!k) return null;
+  for (var i = 0; i < faecher.length; i++){
+    if (fachNormalisieren(faecher[i].name).toLowerCase() === k) return faecher[i];
+  }
+  return null;
+}
+// Anzeigename des Fachs eines Textes: aus der Fächerliste (fach_id), sonst das bisher eingetippte Fach
+function fachName(text, faecherNachId){
+  var f = text.fach_id && faecherNachId[text.fach_id];
+  return f ? f.name : (text.fach || "");
+}
+// Filter „Fach“: "" = alle, "ohne" = Texte ohne Zuordnung zur Fächerliste, sonst die ID des Fachs
+function fachPasst(text, auswahl){
+  if (!auswahl) return true;
+  if (auswahl === "ohne") return !text.fach_id;
+  return text.fach_id === auswahl;
+}
+
 window.LueckentextLogik = {
   ROLLEN: ROLLEN,
   norm: norm, mischen: mischen,
@@ -408,6 +435,7 @@ window.LueckentextLogik = {
   eingesetztVon: eingesetztVon, aufdeckenMoeglich: aufdeckenMoeglich, pruefenMoeglich: pruefenMoeglich,
   gruppeAuswerten: gruppeAuswerten, wortBenutzt: wortBenutzt,
   startpasswort: startpasswort, texteZaehlen: texteZaehlen, kennungFuerKopie: kennungFuerKopie,
-  MELDUNG_WERTE: MELDUNG_WERTE, meldungenFilter: meldungenFilter, csvErstellen: csvErstellen
+  MELDUNG_WERTE: MELDUNG_WERTE, meldungenFilter: meldungenFilter, csvErstellen: csvErstellen,
+  fachNormalisieren: fachNormalisieren, fachFinden: fachFinden, fachName: fachName, fachPasst: fachPasst
 };
 })();

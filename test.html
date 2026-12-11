@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js und protokoll.js – Version 3.11 – 11.12.2026 -->
+<!-- Testseite für logik.js und protokoll.js – Version 3.13 – 11.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=3.11"></script>
+<script src="logik.js?v=3.13"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
@@ -213,6 +213,17 @@ function testen(L){
   pruefe("3.11 CSV: Semikolon, Anführungszeichen, CRLF", L.csvErstellen(["a", "b"], [["x;y", 'sag "hi"']]), '"a";"b"\r\n"x;y";"sag ""hi"""');
   pruefe("3.11 CSV: Formeln entschärft", L.csvErstellen(["a"], [["=SUMME(A1)"], ["@x"], ["+1"]]), '"a"\r\n"\'=SUMME(A1)"\r\n"\'@x"\r\n"\'+1"');
   pruefe("3.11 CSV: leere Werte", L.csvErstellen(["a", "b"], [[null, undefined]]), '"a";"b"\r\n"";""');
+
+  // --- Version 3.13: Fächerliste ---
+  var F = [{ id: "f1", name: "BWL" }, { id: "f2", name: "Rechnungswesen" }], FN = { f1: F[0], f2: F[1] };
+  pruefe("3.13 Fach normalisieren", L.fachNormalisieren("  Volks   wirtschaft "), "Volks wirtschaft");
+  pruefe("3.13 Fach finden: andere Schreibweise", L.fachFinden(" bwl ", F), F[0]);
+  pruefe("3.13 Fach finden: Leerzeichen am Rand und doppelte ignoriert", L.fachFinden("  rechnungswesen ", F), F[1]);
+  pruefe("3.13 Fach finden: Leerzeichen im Wort = anderes Fach", L.fachFinden("Rechnungs wesen", F), null);
+  pruefe("3.13 Fach finden: unbekannt und leer", [L.fachFinden("Deutsch", F), L.fachFinden("  ", F)], [null, null]);
+  pruefe("3.13 Fachname aus Liste, sonst eingetippt", [L.fachName({ fach_id: "f2", fach: "RW" }, FN), L.fachName({ fach_id: "", fach: "Deutsch" }, FN), L.fachName({ fach_id: "weg", fach: "Alt" }, FN)], ["Rechnungswesen", "Deutsch", "Alt"]);
+  pruefe("3.13 Filter Fach", [L.fachPasst({ fach_id: "f1" }, ""), L.fachPasst({ fach_id: "f1" }, "f1"), L.fachPasst({ fach_id: "f1" }, "f2"), L.fachPasst({ fach_id: "" }, "ohne"), L.fachPasst({ fach_id: "f1" }, "ohne")], [true, true, false, true, false]);
+  pruefe("3.13 Texte je Fach", L.texteZaehlen([{ fach_id: "f1" }, { fach_id: "f1" }, { fach_id: "" }], "fach_id"), { f1: 2, "": 1 });
 
   // --- Version 3.11: protokoll.js ---
   var P = window.LueckentextProtokoll;

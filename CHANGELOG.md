@@ -1,5 +1,24 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.13 – 11.12.2026
+
+Fächerliste je Schule und Filter nach Fach (Pflichtenheft, Offene Punkte Version 3, Punkt 3). Voraussetzung: Datenbank 3.12.
+
+### Neu
+- „Neuer Text“ / „Bearbeiten“: Fach als Auswahl aus der Fächerliste der Schule (statt freier Eingabe); „+ neues Fach …“ legt ein Fach an (jede Lehrkraft, sofort für alle nutzbar). Gleiche Schreibweise ohne Groß-/Kleinschreibung und Leerzeichen am Rand nutzt das vorhandene Fach. Pflichtfeld, sobald die Schule eine Fächerliste hat. Bei älteren Texten mit nur eingetipptem Fach: Hinweis „Bisher eingetragen: …“.
+- „Meine Texte“: Auswahlfeld „Fach“ (alle, jedes Fach, „ohne Fach“) für beide Listen; Auswahl bleibt auf dem Gerät gespeichert. Spalte „Fach“ zeigt den Namen aus der Liste.
+- Bereich „Fächer“ (nur Admins, Kopfzeile): Liste mit Anzahl Texten der Schule; umbenennen (wirkt auf alle Texte); zusammenlegen (Texte gehen auf das andere Fach über, Fach wird gelöscht); löschen nur ohne Texte; Fach hinzufügen; „Aus vorhandenen Texten übernehmen“ (legt aus den bisher eingetippten Fächern die Liste an und ordnet die Texte zu).
+- „Als eigenen Text kopieren“ übernimmt das Fach.
+- `logik.js`: `fachNormalisieren`, `fachFinden`, `fachName`, `fachPasst`; `texteZaehlen(texte, feld)`; `test.html` 127 Tests.
+- Browser-Test `Tests/test_3.13_faecher.py` (OneDrive; Server nachgebildet): 31 Prüfungen.
+
+### Geändert
+- Browser-Tests 3.4, 3.7, 3.9, 3.11: Server-Nachbildung liefert eine leere Fächerliste.
+
+## Version 3.12 – 11.12.2026 (nur Datenbank und Server)
+
+Import `pocketbase_import_3.12_faecher.json`: neue Sammlung `faecher` (Name, Schule; Name je Schule eindeutig ohne Groß-/Kleinschreibung; lesen und anlegen alle Lehrkräfte der Schule, umbenennen und löschen nur Admin) und Feld `texte.fach_id` (Bezug auf `faecher`, freiwillig; `texte.fach` bleibt). Hook `lueckentext_faecher.pb.js`: Löschen nur ohne Texte; Routen `/api/lueckentext/faecher/zusammenlegen` und `/api/lueckentext/faecher/uebernehmen` (nur Admin; ändern `texte` per SQL, „Geändert“ bleibt). Regeltest `Tests/test_3.12_faecher_regeln.py` (OneDrive). Dateien nicht im Repository.
+
 ## Version 3.11 – 11.12.2026
 
 Feedback und automatisches Fehlerprotokoll (Pflichtenheft Punkt 11; umfasst die geplanten Schritte 3.11–3.13). Voraussetzung: Datenbank 3.10 (Sammlung `meldungen`, Hook `lueckentext_meldungen.pb.js`, Rate Limit).
