@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 3.16 – 12.12.2026
+   Version 3.17 – 12.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -433,6 +433,21 @@ function fuellwoerterEingabe(eingabe, ersatz){
   return Math.min(FUELL_MAX, Math.max(FUELL_MIN, z));
 }
 
+/* ---------- Version 3.17: Hauptversion auf eigenem Server, GitHub Pages als Testversion ---------- */
+var HAUPTADRESSE = "https://lueckentext.cloudteaching.de";
+// Wo läuft die Seite? "lokal" (eigener Rechner, Datei), "test" (GitHub Pages) oder "haupt" (eigener Server)
+function umgebung(host){
+  host = String(host || "").toLowerCase();
+  if (!host || host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1" || /\.localhost$/.test(host)) return "lokal";
+  if (/\.github\.io$/.test(host)) return "test";
+  return "haupt";
+}
+// Gleiche Seite mit gleichen Parametern auf der Hauptversion (GitHub: /lueckentext/index.html → /index.html)
+function hauptLink(pfad, suche){
+  var datei = String(pfad || "").split("/").pop() || "index.html";
+  return HAUPTADRESSE + "/" + datei + (suche || "");
+}
+
 window.LueckentextLogik = {
   ROLLEN: ROLLEN,
   norm: norm, mischen: mischen,
@@ -448,6 +463,7 @@ window.LueckentextLogik = {
   startpasswort: startpasswort, texteZaehlen: texteZaehlen, kennungFuerKopie: kennungFuerKopie,
   MELDUNG_WERTE: MELDUNG_WERTE, meldungenFilter: meldungenFilter, csvErstellen: csvErstellen,
   fachNormalisieren: fachNormalisieren, fachFinden: fachFinden, fachName: fachName, fachPasst: fachPasst,
-  FUELL_MIN: FUELL_MIN, FUELL_MAX: FUELL_MAX, fuellwoerterEingabe: fuellwoerterEingabe
+  FUELL_MIN: FUELL_MIN, FUELL_MAX: FUELL_MAX, fuellwoerterEingabe: fuellwoerterEingabe,
+  HAUPTADRESSE: HAUPTADRESSE, umgebung: umgebung, hauptLink: hauptLink
 };
 })();

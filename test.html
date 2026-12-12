@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js und protokoll.js – Version 3.16 – 12.12.2026 -->
+<!-- Testseite für logik.js und protokoll.js – Version 3.17 – 12.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=3.16"></script>
+<script src="logik.js?v=3.17"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
@@ -237,6 +237,16 @@ function testen(L){
   var d5 = L.importLesen("Titel: T\nLösungswort: TESTEN\nText:\nA [a] B [b] C [c] D [d] E [e] F [f].\nFüllwörter:\nf1; f2; f3; f4; f5", 6);
   function fz(n, r){ return L.woerterFuer(d5, n, r).length - L.eigeneLuecken(6, n, r); }
   pruefe("3.14 Verteilung 5 Füllwörter auf 3 Rollen: 2 – 2 – 1", [fz(3, "A"), fz(3, "B"), fz(3, "C")], [2, 2, 1]);
+
+  // --- Version 3.17: Hauptversion und Testversion ---
+  pruefe("3.17 Umgebung lokal", ["localhost", "127.0.0.1", "[::1]", "", "x.localhost"].map(L.umgebung), ["lokal", "lokal", "lokal", "lokal", "lokal"]);
+  pruefe("3.17 Umgebung Test (GitHub Pages)", [L.umgebung("henningschmidt1.github.io"), L.umgebung("HenningSchmidt1.GitHub.io")], ["test", "test"]);
+  pruefe("3.17 Umgebung Hauptversion", [L.umgebung("lueckentext.cloudteaching.de"), L.umgebung("db.cloudteaching.de"), L.umgebung("github.io.example.de")], ["haupt", "haupt", "haupt"]);
+  pruefe("3.17 Link auf Hauptversion mit allen Parametern", [
+    L.hauptLink("/lueckentext/gruppe.html", "?text=abc&n=3&g=2&rolle=B"),
+    L.hauptLink("/lueckentext/", "?text=abc&n=1"),
+    L.hauptLink("/lueckentext/lehrer.html", "")
+  ], ["https://lueckentext.cloudteaching.de/gruppe.html?text=abc&n=3&g=2&rolle=B", "https://lueckentext.cloudteaching.de/index.html?text=abc&n=1", "https://lueckentext.cloudteaching.de/lehrer.html"]);
 
   // --- Version 3.16: Füllwörter 0 bis 16 ---
   var v0 = L.vorlageErstellen({ fuell: 0 }, L.STUFEN[1]).split("\n");

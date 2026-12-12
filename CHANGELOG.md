@@ -1,5 +1,19 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.17 – 12.12.2026
+
+Vorbereitung der Hauptversion auf dem eigenen Server `https://lueckentext.cloudteaching.de` (Pflichtenheft 1.43, Offene Punkte Version 3, Punkt 9). GitHub Pages bleibt Testversion. Keine Änderung an der Datenbank.
+
+### Neu
+- `logik.js`: `HAUPTADRESSE`, `umgebung(host)` („lokal“, „test“ = `*.github.io`, „haupt“) und `hauptLink(pfad, suche)` (gleiche Seite mit allen Parametern auf der Hauptversion).
+- Testversion (GitHub Pages): Fußzeile aller Seiten „Testversion – für den Unterricht: lueckentext.cloudteaching.de“ mit Link auf dieselbe Seite samt Parametern (Text, Gruppengröße, Gruppe, Rolle); Lehrerseite zusätzlich deutlicher Hinweis oben.
+- `test.html` 150 Tests; Browser-Test `Tests/test_3.17_umgebung.py` (17 Prüfungen, Seiten unter beiden Adressen nachgebildet).
+
+### Geändert
+- Lehrerseite, QR-Codes und „Links kopieren“: Warnung nur noch lokal („läuft auf diesem Rechner“) und in der Testversion („Codes zeigen auf die Testversion“), jeweils mit Verweis auf `lueckentext.cloudteaching.de`; auf der Hauptversion keine Warnung. Bisher warnte jede Adresse außer `github.io`.
+- Versionsangabe aller drei Seiten 3.17 (Schülerseite und `gruppe.html` vorher 3.11; Fußzeile und Fehlerprotokoll); `logik.js?v=3.17`.
+- Browser-Test 3.11: Versionsangabe der Schülerseite nicht mehr fest 3.11.
+
 ## Version 3.16 – 12.12.2026
 
 Korrektur zu 3.14/3.15: Anzahl Füllwörter frei von 0 bis 16 (Rückmeldung Handtest 12.12.2026). Keine Änderung an der Datenbank.

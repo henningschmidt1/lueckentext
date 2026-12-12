@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Schülerseite – Version 3.11 – 11.12.2026 -->
+<!-- Kooperativer Lückentext – Schülerseite – Version 3.17 – 12.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -60,7 +60,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
   <h1 id="titel"></h1>
 </header>
 <main id="inhalt"><p class="laden">Text wird geladen …</p></main>
-<footer id="fuss">Version 3.11 · 11.12.2026</footer>
+<footer id="fuss">Version 3.17 · 12.12.2026</footer>
 
 <div id="leiste" hidden>
   <div class="innen">
@@ -76,7 +76,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
 </div>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen (Zwischenspeicher des Browsers) -->
-<script src="logik.js?v=3.16"></script>
+<script src="logik.js?v=3.17"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
@@ -424,7 +424,16 @@ function spielStarten(daten, n, rolle, textId){
    Ablauf
    ===================================================================== */
 var adresse = adresseLesen();
-P.einrichten({ seite: "index", version: "3.11", textId: adresse.text, n: adresse.n, rolle: adresse.rolle, knopfIn: document.getElementById("fuss") });
+P.einrichten({ seite: "index", version: "3.17", textId: adresse.text, n: adresse.n, rolle: adresse.rolle, knopfIn: document.getElementById("fuss") });
+// Testversion (GitHub Pages): Hinweis in der Fußzeile mit Link auf dieselbe Seite der Hauptversion
+if (L.umgebung(location.hostname) === "test"){
+  var testLink = document.createElement("a");
+  testLink.href = L.hauptLink(location.pathname, location.search);
+  testLink.textContent = L.HAUPTADRESSE.replace("https://", "");
+  var fuss = document.getElementById("fuss");
+  fuss.appendChild(document.createTextNode(" · Testversion – für den Unterricht: "));
+  fuss.appendChild(testLink);
+}
 if (adresse.fehler.length){
   meldungZeigen("Link unvollständig", adresse.fehler);
   return;

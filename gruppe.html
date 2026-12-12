@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Echtzeit in der Gruppe – Version 3.11 – 11.12.2026 -->
+<!-- Kooperativer Lückentext – Echtzeit in der Gruppe – Version 3.17 – 12.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -67,7 +67,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
 </header>
 <div id="verbindung" role="status" hidden></div>
 <main id="inhalt"><p class="laden">Text wird geladen …</p></main>
-<footer id="fuss">Gruppe · Version <span id="version"></span> · 11.12.2026</footer>
+<footer id="fuss">Gruppe · Version <span id="version"></span> · 12.12.2026</footer>
 
 <div id="leiste" hidden>
   <div class="innen">
@@ -85,7 +85,7 @@ footer{font-size:12px;color:#888;text-align:center;padding:16px 0;line-height:1.
 </div>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen (Zwischenspeicher des Browsers) -->
-<script src="logik.js?v=3.16"></script>
+<script src="logik.js?v=3.17"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
@@ -110,7 +110,7 @@ if (!P){
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.11",
+  version: "3.17",
   server: "https://db.cloudteaching.de",
   wartezeitMs: 10000,          // Abbruch einer Anfrage nach 10 s (schwaches WLAN)
   echtzeitWarteMs: 8000,       // ohne Echtzeit-Verbindung nach 8 s trotzdem Eingaben laden
@@ -634,6 +634,15 @@ function spielStarten(daten, a, gruppe){
    ===================================================================== */
 var adresse = L.gruppenAdresse(location.search);
 P.einrichten({ seite: "gruppe", version: KONFIG.version, textId: adresse.text, n: adresse.n, rolle: adresse.rolle, knopfIn: document.getElementById("fuss") });
+// Testversion (GitHub Pages): Hinweis in der Fußzeile mit Link auf dieselbe Seite der Hauptversion
+if (L.umgebung(location.hostname) === "test"){
+  var testLink = document.createElement("a");
+  testLink.href = L.hauptLink(location.pathname, location.search);
+  testLink.textContent = L.HAUPTADRESSE.replace("https://", "");
+  var fuss = document.getElementById("fuss");
+  fuss.appendChild(document.createTextNode(" · Testversion – für den Unterricht: "));
+  fuss.appendChild(testLink);
+}
 if (adresse.fehler.length){
   var mitHinweis = adresse.fehler.some(function(z){ return z.indexOf("QR-Code") !== -1; });
   meldungZeigen("Link unvollständig", mitHinweis ? adresse.fehler : adresse.fehler.concat(["Bitte den QR-Code erneut scannen."]));

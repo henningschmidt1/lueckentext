@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 3.16 – 12.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 3.17 – 12.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -141,6 +141,7 @@ textarea.inhalt::placeholder{color:#8a9399}
 </header>
 
 <main>
+  <div class="meldung warnung" id="testHinweis" hidden></div>
   <!-- ============ ANMELDUNG ============ -->
   <section id="bereichAnmeldung" hidden>
     <div class="start">
@@ -378,7 +379,7 @@ textarea.inhalt::placeholder{color:#8a9399}
 <footer id="fuss">Lehrerseite · Version <span id="version"></span> · 12.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
-<script src="logik.js?v=3.16"></script>
+<script src="logik.js?v=3.17"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script src="qrcodegen-1.8.0.js"></script>
 <script>
@@ -389,7 +390,7 @@ textarea.inhalt::placeholder{color:#8a9399}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.16",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "3.17",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
@@ -398,6 +399,20 @@ document.getElementById("version").textContent = KONFIG.version;
 
 /* Gemeinsame Logik aus logik.js (Importtext prüfen, Stufen, Vorlage) */
 var L = window.LueckentextLogik;
+
+// Testversion (GitHub Pages): deutlicher Hinweis oben und in der Fußzeile, jeweils mit Link auf die Hauptversion
+if (L.umgebung(location.hostname) === "test"){
+  var testHinweis = document.getElementById("testHinweis"), testZiel = L.hauptLink(location.pathname, location.search);
+  testHinweis.appendChild(document.createTextNode("Testversion – Texte und Konten sind echt, aber QR-Codes und Links von hier zeigen auf die Testversion. Für den Unterricht: "));
+  var testLink = document.createElement("a");
+  testLink.href = testZiel; testLink.textContent = L.HAUPTADRESSE.replace("https://", "");
+  testHinweis.appendChild(testLink);
+  testHinweis.hidden = false;
+  var fussLink = document.createElement("a");
+  fussLink.href = testZiel; fussLink.textContent = testLink.textContent;
+  document.getElementById("fuss").appendChild(document.createTextNode(" · Testversion – für den Unterricht: "));
+  document.getElementById("fuss").appendChild(fussLink);
+}
 if (!L){
   document.getElementById("laden").textContent = "Die Datei logik.js konnte nicht geladen werden. Bitte die Seite neu laden.";
   return;
@@ -413,6 +428,14 @@ function el(tag, klasse, text){
   return e;
 }
 function $(id){ return document.getElementById(id); }
+
+// Hinweis für QR-Codes und Links, wenn die Seite nicht auf der Hauptversion läuft (sonst "")
+function umgebungsHinweis(was){
+  var u = L.umgebung(location.hostname), haupt = L.HAUPTADRESSE.replace("https://", "");
+  if (u === "lokal") return " Achtung: Diese Seite läuft auf diesem Rechner (" + (location.host || "Datei") + "). " + was + " zeigen auf diese Adresse und funktionieren auf Schülergeräten nicht. Für den Unterricht die Lehrerseite unter " + haupt + " öffnen.";
+  if (u === "test") return " Achtung: Testversion (" + location.host + "). " + was + " zeigen auf die Testversion. Für den Unterricht die Lehrerseite unter " + haupt + " öffnen.";
+  return "";
+}
 function datumDeutsch(pbDatum){
   if (!pbDatum) return "";
   var d = new Date(String(pbDatum).replace(" ", "T"));
@@ -1379,7 +1402,7 @@ function linksTexte(t, echtzeit){
 }
 function linksKopieren(t, box, echtzeit){
   var inhalt = linksTexte(t, echtzeit);
-  var hinweis = /\.github\.io$/.test(location.hostname) ? "" : " Achtung: Die Seite läuft nicht auf GitHub Pages – die Links zeigen auf " + location.host + " und funktionieren für Schüler nicht.";
+  var hinweis = umgebungsHinweis("Die Links");
   function geklappt(art){ meldung(box, hinweis ? "warnung" : "ok", "Links für „" + t.titel + "“ kopiert (" + art + "). In Moodle oder Teams mit Cmd + V bzw. Strg + V einfügen." + hinweis); }
   function vonHand(err){
     console.error("Kopieren in die Zwischenablage nicht möglich.", err);
@@ -1425,10 +1448,8 @@ function qrZeichnen(){
     meldung($("qrVerteilung"), "warnung", qrText.luecken + " Lücken gehen bei " + n + " Schülern nicht glatt auf: " + verteilung + ".");
   } else meldung($("qrVerteilung"), "", "");
 
-  // Warnung, wenn die Seite nicht unter github.io läuft (Codes zeigen dann auf diesen Rechner)
-  if (!/\.github\.io$/.test(location.hostname))
-    meldung($("qrLokal"), "warnung", "Diese Seite läuft nicht auf GitHub Pages (" + location.host + "). Die Codes zeigen auf diese Adresse und funktionieren auf Schülerhandys nicht. Für den Unterricht die Lehrerseite unter henningschmidt1.github.io öffnen.");
-  else meldung($("qrLokal"), "", "");
+  // Warnung, wenn die Seite lokal oder als Testversion läuft (Codes zeigen auf diese Adresse)
+  meldung($("qrLokal"), "warnung", umgebungsHinweis("Die Codes").trim());
 
   var links = $("qrLinks");
   links.textContent = "";
