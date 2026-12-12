@@ -1,5 +1,15 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.16 – 12.12.2026
+
+Korrektur zu 3.14/3.15: Anzahl Füllwörter frei von 0 bis 16 (Rückmeldung Handtest 12.12.2026). Keine Änderung an der Datenbank.
+
+### Behoben
+- „Anzahl Füllwörter“ ließ nur 4 bis 16 zu (Eingabe 3 wurde zu 4). Jetzt 0 bis 16: Untergrenze im Zahlenfeld und in `fuellwoerterEingabe` 0; die Prüfung des Importtexts verlangt nicht mehr mindestens 4 Füllwörter (gilt auch für Schülerseite und `gruppe.html`; die Zeile „Füllwörter:“ bleibt Pflicht). Vorlage bei 0: „Keine Füllwörter“ statt Rückfall auf den Wert der Stufe (`a.fuell || stufe.fuell` behandelte 0 als „nicht angegeben“).
+- Browser-Test 3.14 angepasst (Untergrenze 0 statt 4).
+- `test.html` 146 Tests (7 neue zu 0–3 Füllwörtern); Browser-Test `Tests/test_3.15_inhalt.py` um 8 Prüfungen erweitert (32).
+- `logik.js?v=3.16` in allen Seiten.
+
 ## Version 3.15 – 12.12.2026
 
 Feld „Inhaltsbeschreibung“ in „Neuer Text“ (Entwurf `Prototypen/Design_2026-12-12`, Bilder 7 und 8, freigegeben 12.12.2026). Voraussetzung: Datenbank 3.15 (`pocketbase_import_3.15_inhalt.json`, Feld `texte.inhalt`).

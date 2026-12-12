@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js und protokoll.js – Version 3.15 – 12.12.2026 -->
+<!-- Testseite für logik.js und protokoll.js – Version 3.16 – 12.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=3.15"></script>
+<script src="logik.js?v=3.16"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
@@ -227,7 +227,7 @@ function testen(L){
 
   // --- Version 3.14: Anzahl Füllwörter ---
   pruefe("3.14 Füllwörter: Eingabe übernommen", [L.fuellwoerterEingabe("5", 6), L.fuellwoerterEingabe("16", 6), L.fuellwoerterEingabe(" 9 ", 6)], [5, 16, 9]);
-  pruefe("3.14 Füllwörter: Grenzen 4 und 16", [L.fuellwoerterEingabe("2", 6), L.fuellwoerterEingabe("40", 6), L.fuellwoerterEingabe("-3", 6)], [4, 16, 4]);
+  pruefe("3.16 Füllwörter: Grenzen 0 und 16", [L.fuellwoerterEingabe("2", 6), L.fuellwoerterEingabe("40", 6), L.fuellwoerterEingabe("-3", 6), L.fuellwoerterEingabe("0", 6), L.fuellwoerterEingabe("3", 6)], [2, 16, 0, 0, 3]);
   pruefe("3.14 Füllwörter: leer oder ungültig = Vorgabe", [L.fuellwoerterEingabe("", 6), L.fuellwoerterEingabe("abc", 8)], [6, 8]);
   pruefe("3.14 Füllwörter: Komma und Dezimalzahl gerundet", [L.fuellwoerterEingabe("6,4", 6), L.fuellwoerterEingabe("6.6", 6)], [6, 7]);
   var v = L.vorlageErstellen({ fach: "BWL", fuell: 5 }, L.STUFEN[1]);
@@ -237,6 +237,19 @@ function testen(L){
   var d5 = L.importLesen("Titel: T\nLösungswort: TESTEN\nText:\nA [a] B [b] C [c] D [d] E [e] F [f].\nFüllwörter:\nf1; f2; f3; f4; f5", 6);
   function fz(n, r){ return L.woerterFuer(d5, n, r).length - L.eigeneLuecken(6, n, r); }
   pruefe("3.14 Verteilung 5 Füllwörter auf 3 Rollen: 2 – 2 – 1", [fz(3, "A"), fz(3, "B"), fz(3, "C")], [2, 2, 1]);
+
+  // --- Version 3.16: Füllwörter 0 bis 16 ---
+  var v0 = L.vorlageErstellen({ fuell: 0 }, L.STUFEN[1]).split("\n");
+  enthaelt("3.16 Vorlage 0 Füllwörter: Vorgabe „Keine Füllwörter“", v0, "- Keine Füllwörter. Die Zeile „Füllwörter:“ trotzdem ausgeben, ohne Wörter dahinter.");
+  pruefe("3.16 Vorlage 0 Füllwörter: Formatzeile leer, kein Rückfall auf die Stufe", [v0[v0.length - 2], v0[v0.length - 1], v0.join("\n").indexOf("Genau 6 Füllwörter")], ["Füllwörter:", "", -1]);
+  var v3 = L.vorlageErstellen({ fuell: 3 }, L.STUFEN[1]).split("\n");
+  pruefe("3.16 Vorlage 3 Füllwörter", [v3.indexOf("- Genau 3 Füllwörter: Fachbegriffe aus demselben Themenfeld, plausibel, aber in keiner Lücke richtig.") !== -1, v3.pop()], [true, "Wort1; Wort2; Wort3"]);
+  var o0 = L.importLesen("Titel: T\nLösungswort: TESTEN\nText:\nA [a] B [b].\nFüllwörter:\n", 2);
+  pruefe("3.16 Import ohne Füllwörter gültig", [o0.fehler.length, o0.fuell.length], [0, 0]);
+  var o2 = L.importLesen("Titel: T\nLösungswort: TESTEN\nText:\nA [a] B [b].\nFüllwörter:\nx; y", 2);
+  pruefe("3.16 Import mit 2 Füllwörtern gültig", [o2.fehler.length, o2.fuell.length], [0, 2]);
+  pruefe("3.16 Import ohne Zeile „Füllwörter:“ weiter Fehler", L.importLesen("Titel: T\nLösungswort: TESTEN\nText:\nA [a] B [b].", 2).fehler, ["Füllwörter fehlen."]);
+  pruefe("3.16 Verteilung 0 Füllwörter, 2 Rollen", [L.woerterFuer(o0, 2, "A"), L.woerterFuer(o0, 2, "B")], [["a"], ["b"]]);
 
   // --- Version 3.15: Inhaltsbeschreibung ---
   var vi = L.vorlageErstellen({ thema: "Kaufvertrag", inhalt: "  Antrag und Annahme am Beispiel eines Autohauses  " }, L.STUFEN[1]).split("\n");

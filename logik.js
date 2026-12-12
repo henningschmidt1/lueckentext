@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 3.15 – 12.12.2026
+   Version 3.16 – 12.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -79,7 +79,6 @@ function importLesen(roh, erwarteteLuecken){
   if (!fuellZeilen) fehler.push("Füllwörter fehlen.");
   else {
     fuell = fuellZeilen.join(" ").split(";").map(function(w){ return w.replace(/\s+/g, " ").trim(); }).filter(Boolean);
-    if (fuell.length < 4) fehler.push("Nur " + fuell.length + " Füllwörter gefunden (mindestens 4).");
   }
 
   var gesehen = {};
@@ -178,6 +177,7 @@ function wortzahlWarnung(woerter, stufe){
 // Vorlage für die KI (Pflichtenheft Abschnitt 8)
 function vorlageErstellen(a, stufe){
   function wert(x, ersatz){ x = String(x || "").trim(); return x || ersatz; }
+  var fuell = typeof a.fuell === "number" ? a.fuell : stufe.fuell;   // 0 ist eine gültige Anzahl
   return [
     "Erstelle einen Lückentext für eine kooperative Gruppenaufgabe.",
     "Dein Text wird von einem Programm eingelesen. Halte dich deshalb genau an die Vorgaben und das Ausgabeformat.",
@@ -196,7 +196,8 @@ function vorlageErstellen(a, stufe){
     "- Jedes Lösungswort kommt nur einmal als Lücke vor und passt eindeutig nur in genau eine Lücke.",
     "- Keine Lücke darf sich durch die Grammatik verraten (Artikel, Endungen, Groß-/Kleinschreibung beachten).",
     "- Lücken möglichst gleichmäßig über den Text verteilen.",
-    "- Genau " + (a.fuell || stufe.fuell) + " Füllwörter: Fachbegriffe aus demselben Themenfeld, plausibel, aber in keiner Lücke richtig.",
+    fuell ? "- Genau " + fuell + " Füllwörter: Fachbegriffe aus demselben Themenfeld, plausibel, aber in keiner Lücke richtig."
+          : "- Keine Füllwörter. Die Zeile „Füllwörter:“ trotzdem ausgeben, ohne Wörter dahinter.",
     "- Ein Lösungswort mit 6 bis 10 Großbuchstaben, ohne Umlaute, passend zum Thema.",
     "",
     "Ausgabe ausschließlich in diesem Format, ohne weitere Erklärungen:",
@@ -206,7 +207,7 @@ function vorlageErstellen(a, stufe){
     "Text:",
     "... Fließtext, das gesuchte Wort steht in eckigen Klammern, z. B. Die [GmbH] haftet ...",
     "Füllwörter:",
-    Array.apply(null, Array(a.fuell || stufe.fuell)).map(function(x, i){ return "Wort" + (i + 1); }).join("; ")
+    Array.apply(null, Array(fuell)).map(function(x, i){ return "Wort" + (i + 1); }).join("; ")
   ].join("\n");
 }
 
@@ -424,8 +425,8 @@ function fachPasst(text, auswahl){
 }
 
 /* ---------- Version 3.14: Anzahl Füllwörter frei wählbar ---------- */
-var FUELL_MIN = 4, FUELL_MAX = 16;
-// Eingabe im Zahlenfeld in eine gültige Anzahl bringen (ganze Zahl 4–16); leer oder unlesbar: ersatz
+var FUELL_MIN = 0, FUELL_MAX = 16;
+// Eingabe im Zahlenfeld in eine gültige Anzahl bringen (ganze Zahl 0–16, seit 3.16; vorher 4–16); leer oder unlesbar: ersatz
 function fuellwoerterEingabe(eingabe, ersatz){
   var z = Math.round(Number(String(eingabe).replace(",", ".")));
   if (String(eingabe).trim() === "" || !isFinite(z)) return ersatz;

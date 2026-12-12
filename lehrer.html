@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 3.15 – 12.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 3.16 – 12.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -299,7 +299,7 @@ textarea.inhalt::placeholder{color:#8a9399}
       <textarea id="nInhalt" class="inhalt" maxlength="1000" placeholder="Beschreiben Sie den Inhalt und Ihre Anforderungen genauer."></textarea>
       <div class="reihe2">
         <div><label for="nStufe">Textlänge und Lücken</label><select id="nStufe"></select></div>
-        <div><label for="nFuell">Anzahl Füllwörter</label><input id="nFuell" type="number" min="4" max="16" step="1" inputmode="numeric"></div>
+        <div><label for="nFuell">Anzahl Füllwörter</label><input id="nFuell" type="number" min="0" max="16" step="1" inputmode="numeric"></div>
         <p class="fuellhinweis">Füllwörter sind zusätzliche Fachbegriffe zum Thema, die zu keiner Lücke gehören und den Schülerinnen und Schülern die Auswahl der richtigen Wörter erschweren sollen.</p>
       </div>
       <label for="nVorlage">Vorlage (wird aus den Angaben erzeugt)</label>
@@ -378,7 +378,7 @@ textarea.inhalt::placeholder{color:#8a9399}
 <footer id="fuss">Lehrerseite · Version <span id="version"></span> · 12.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
-<script src="logik.js?v=3.15"></script>
+<script src="logik.js?v=3.16"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script src="qrcodegen-1.8.0.js"></script>
 <script>
@@ -389,7 +389,7 @@ textarea.inhalt::placeholder{color:#8a9399}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.15",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "3.16",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
