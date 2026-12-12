@@ -1,5 +1,15 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.20 – 12.12.2026
+
+Wortlaut der Erklärung auf der Anmeldeseite (Lehrerbereich) nach Vorgabe Henning Schmidt; „Datenschutz auf einen Blick“ unter dem Anmeldefeld (Pflichtenheft, Offene Punkte Version 3, Punkt 8). Keine Änderung an Logik oder Datenbank; `logik.js` unverändert (`?v=3.19`).
+
+### Geändert
+- Anmeldeseite: „Ein Lückentext, den die Lerngruppe nur gemeinsam lösen kann:“ (eigene Zeile) „Alle sehen den vollständigen Text, aber jede Person erhält nur einen Teil der Lösungswörter – und dazu einige Füllwörter. Mit einer KI-Vorlage erstellen Sie den Text und verteilen ihn per QR-Code. Auf ihren eigenen Geräten tragen die Schülerinnen und Schüler ihre Wörter zusammen und finden so gemeinsam die Lösung.“
+- Anmeldeseite: Abschnitt „Datenschutz auf einen Blick“ mit sechs Punkten (Server und Vertrag, Schüler ohne Konto und Namen, Lehrerkonten und Passwörter, keine Werbung/Tracking/fremden Quellen, Protokolle 3 Tage ohne IP-Adresse, Hinweis zu KI und Feedback); nur vor der Anmeldung sichtbar.
+- Versionsangabe aller drei Seiten 3.20.
+- Browser-Test 3.14 auf den neuen Wortlaut angepasst.
+
 ## Version 3.19 – 12.12.2026
 
 Korrektur zu 3.17 (Handtest 12.12.2026): Wer die Testversion ohne „.html“ aufruft (`henningschmidt1.github.io/lueckentext/lehrer` – GitHub Pages liefert die Seite auch so aus), bekam im Hinweis „Testversion“ einen Link auf `lueckentext.cloudteaching.de/lehrer`; PocketBase kennt nur `lehrer.html` und antwortet mit 404. Keine Änderung an der Datenbank.

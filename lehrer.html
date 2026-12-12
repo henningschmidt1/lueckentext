@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Kooperativer Lückentext – Lehrerseite – Version 3.19 – 12.12.2026 -->
+<!-- Kooperativer Lückentext – Lehrerseite – Version 3.20 – 12.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -118,6 +118,10 @@ td.aktionen{white-space:nowrap;text-align:right;position:relative}
 .start h1 span{display:inline-block;border-bottom:3px solid #8fb3c4;padding-bottom:2px}
 .start p{font-size:17px;line-height:1.6;color:#4a555b;margin:0}
 .anmelden{margin-top:28px !important}
+.datenschutz{max-width:560px;margin:8px auto 32px;color:#4a555b;font-size:14px;line-height:1.5}
+.datenschutz h2{font-size:16px;margin:0 0 8px;color:var(--haupt)}
+.datenschutz ul{margin:0;padding-left:20px}
+.datenschutz li{margin:0 0 6px}
 .vorschauEbene{position:fixed;inset:0;background:rgba(20,28,32,.55);z-index:20;display:flex;flex-direction:column;padding:18px}
 .vorschauKopf{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px 12px 0 0;padding:10px 14px;border-bottom:1px solid var(--linie)}
 .vorschauKopf b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -146,7 +150,7 @@ textarea.inhalt::placeholder{color:#8a9399}
   <section id="bereichAnmeldung" hidden>
     <div class="start">
       <h1><span>Kooperativer Lückentext</span></h1>
-      <p>Ein Lückentext, den eine Gruppe nur gemeinsam lösen kann: Alle sehen den ganzen Text, aber jede Person hat nur einen Teil der Lösungswörter – dazu ein paar Füllwörter. Sie erstellen den Text mit einer KI-Vorlage und verteilen QR-Codes; die Schülerinnen und Schüler arbeiten auf ihren eigenen Geräten und finden das Lösungswort nur, wenn sie zusammenarbeiten.</p>
+      <p>Ein Lückentext, den die Lerngruppe nur gemeinsam lösen kann:<br>Alle sehen den vollständigen Text, aber jede Person erhält nur einen Teil der Lösungswörter – und dazu einige Füllwörter. Mit einer KI-Vorlage erstellen Sie den Text und verteilen ihn per QR-Code. Auf ihren eigenen Geräten tragen die Schülerinnen und Schüler ihre Wörter zusammen und finden so gemeinsam die Lösung.</p>
     </div>
     <form class="karte anmelden" id="anmeldeformular" novalidate>
       <h2>Anmelden</h2>
@@ -158,6 +162,18 @@ textarea.inhalt::placeholder{color:#8a9399}
       <div class="knoepfe"><button class="btn primaer" type="submit" id="anmeldeknopf">Anmelden</button></div>
       <div class="meldung fehler" id="anmeldemeldung" hidden></div>
     </form>
+    <!-- Datenschutz auf einen Blick (Pflichtenheft, Offene Punkte Version 3, Punkt 8; Wortlaut Henning Schmidt 12.12.2026) -->
+    <div class="datenschutz" id="datenschutz">
+      <h2>Datenschutz auf einen Blick</h2>
+      <ul>
+        <li>Wo liegen die Daten? Seiten und Datenbank laufen auf einem Server von IONOS in Deutschland. Mit IONOS besteht ein Vertrag zur Auftragsverarbeitung. Alle Verbindungen sind verschlüsselt (HTTPS).</li>
+        <li>Schülerinnen und Schüler benötigen kein Konto und geben keinen Namen ein.</li>
+        <li>Lehrkräfte besitzen ein Konto mit Name, E-Mail-Adresse und Schule. Passwörter werden nur verschlüsselt (als Hash) gespeichert, nicht im Klartext. Konten legt der Admin an.</li>
+        <li>Keine Werbung, kein Tracking, keine Cookies von Dritten, keine Schriften oder Programme aus fremden Quellen.</li>
+        <li>Protokolle: Der Server speichert zu jedem Aufruf 3 Tage lang nur Adresse der Seite, Art und Ergebnis der Anfrage, Dauer, verweisende Seite sowie Browser, Betriebssystem und Gerätetyp – keine IP-Adresse und kein Konto.</li>
+        <li>Bitte tragen Sie weder in die KI-Vorlage noch in Feedback-Meldungen personenbezogene Daten ein. Die KI, mit der Sie Texte erstellen, ist nicht Teil dieses Tools.</li>
+      </ul>
+    </div>
   </section>
 
   <!-- ============ MEINE TEXTE ============ -->
@@ -390,7 +406,7 @@ textarea.inhalt::placeholder{color:#8a9399}
    BAUSTEIN: Einstellungen
    ===================================================================== */
 var KONFIG = {
-  version: "3.19",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
+  version: "3.20",   // erscheint in der Fußzeile der Seite und der QR-PDF; bei jeder Version erhöhen
   server: "https://db.cloudteaching.de",
   wartezeitMs: 15000,
   sitzungSchluessel: "lueckentext-lehrer-sitzung"   // sessionStorage: endet mit dem Tab
