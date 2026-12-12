@@ -11,6 +11,7 @@ Feld „Inhaltsbeschreibung“ in „Neuer Text“ (Entwurf `Prototypen/Design_2
 - `test.html` 139 Tests; Browser-Test `Tests/test_3.15_inhalt.py`, Regeltest `Tests/test_3.15_inhalt_regeln.py` (OneDrive).
 
 ### Geändert
+- Versionsangabe Lehrerseite (Fußzeile, QR-PDF) 3.15; Kopfkommentar `lehrer.html` korrigiert (stand noch auf 3.4).
 - Hinweis zu den Füllwörtern rechts neben dem Zahlenfeld: „Füllwörter sind zusätzliche Fachbegriffe zum Thema, die zu keiner Lücke gehören und den Schülerinnen und Schülern die Auswahl der richtigen Wörter erschweren sollen.“
 - Entfernt: Hinweis zur Verteilung der Füllwörter (2 – 2 – 1) und Empfehlung zu Lücken je Wörter/Gruppengröße.
 
