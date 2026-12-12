@@ -1,5 +1,19 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.18 – 12.12.2026
+
+Korrektur zu 3.17 (Hinweis Server-Chat, Server-Stand 1.38): Auf `lueckentext.cloudteaching.de` leitet PocketBase jede Anfrage auf `…/index.html?…` per 301 auf `/` um und verliert dabei alle Parameter. Schülerlinks, QR-Codes und Vorschau führten dort deshalb auf eine leere Schülerseite. GitHub Pages und lokale Tests waren nicht betroffen. Keine Änderung an der Datenbank.
+
+### Behoben
+- `lehrer.html`: Schülerlinks und QR-Codes zeigen auf den Ordner (`…/?text=…`) statt auf `…/index.html?text=…` (`schuelerBasis()`); Vorschau `./?text=…&n=1`.
+- `logik.js`: `hauptLink()` bildet die Schülerseite als `/` (vorher `/index.html`); Link im Testhinweis auf GitHub Pages damit wieder mit allen Parametern.
+- `gruppe.html`-Links unverändert (nicht betroffen). Bereits gedruckte Codes auf `henningschmidt1.github.io/…/index.html?…` funktionieren dort weiter.
+
+### Geändert
+- Versionsangabe Lehrerseite 3.18; `logik.js?v=3.18`.
+- `test.html` 151 Tests; Browser-Test `Tests/test_3.17_umgebung.py` bildet die Umleitung von PocketBase nach (20 Prüfungen); Browser-Tests 3.4, 3.9, 3.14 auf Links ohne `index.html` angepasst.
+- Neue Hook-Vorlage `PocketBase/lueckentext_cache.pb.js` (OneDrive, nicht im Repository): `Cache-Control: no-cache` für `/`, `.html` und `.js`; Einspielen über den Server-Chat.
+
 ## Version 3.17 – 12.12.2026
 
 Vorbereitung der Hauptversion auf dem eigenen Server `https://lueckentext.cloudteaching.de` (Pflichtenheft 1.43, Offene Punkte Version 3, Punkt 9). GitHub Pages bleibt Testversion. Keine Änderung an der Datenbank.

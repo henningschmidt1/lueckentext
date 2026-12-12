@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js und protokoll.js – Version 3.17 – 12.12.2026 -->
+<!-- Testseite für logik.js und protokoll.js – Version 3.18 – 12.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=3.17"></script>
+<script src="logik.js?v=3.18"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
@@ -246,7 +246,8 @@ function testen(L){
     L.hauptLink("/lueckentext/gruppe.html", "?text=abc&n=3&g=2&rolle=B"),
     L.hauptLink("/lueckentext/", "?text=abc&n=1"),
     L.hauptLink("/lueckentext/lehrer.html", "")
-  ], ["https://lueckentext.cloudteaching.de/gruppe.html?text=abc&n=3&g=2&rolle=B", "https://lueckentext.cloudteaching.de/index.html?text=abc&n=1", "https://lueckentext.cloudteaching.de/lehrer.html"]);
+  ], ["https://lueckentext.cloudteaching.de/gruppe.html?text=abc&n=3&g=2&rolle=B", "https://lueckentext.cloudteaching.de/?text=abc&n=1", "https://lueckentext.cloudteaching.de/lehrer.html"]);
+  pruefe("3.18 Link auf Hauptversion: Schülerseite nie mit index.html", [L.hauptLink("/lueckentext/index.html", "?text=abc&n=2&rolle=A"), L.hauptLink("/index.html", "")], ["https://lueckentext.cloudteaching.de/?text=abc&n=2&rolle=A", "https://lueckentext.cloudteaching.de/"]);
 
   // --- Version 3.16: Füllwörter 0 bis 16 ---
   var v0 = L.vorlageErstellen({ fuell: 0 }, L.STUFEN[1]).split("\n");
