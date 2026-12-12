@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=3.14"></script>
+<script src="logik.js?v=3.15"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
@@ -237,6 +237,13 @@ function testen(L){
   var d5 = L.importLesen("Titel: T\nLösungswort: TESTEN\nText:\nA [a] B [b] C [c] D [d] E [e] F [f].\nFüllwörter:\nf1; f2; f3; f4; f5", 6);
   function fz(n, r){ return L.woerterFuer(d5, n, r).length - L.eigeneLuecken(6, n, r); }
   pruefe("3.14 Verteilung 5 Füllwörter auf 3 Rollen: 2 – 2 – 1", [fz(3, "A"), fz(3, "B"), fz(3, "C")], [2, 2, 1]);
+
+  // --- Version 3.15: Inhaltsbeschreibung ---
+  var vi = L.vorlageErstellen({ thema: "Kaufvertrag", inhalt: "  Antrag und Annahme am Beispiel eines Autohauses  " }, L.STUFEN[1]).split("\n");
+  enthaelt("3.15 Vorlage: Inhaltsbeschreibung übernommen (ohne Leerzeichen am Rand)", vi, "Inhaltsbeschreibung: Antrag und Annahme am Beispiel eines Autohauses");
+  pruefe("3.15 Vorlage: Zeile direkt nach dem Thema", vi[vi.indexOf("Thema: Kaufvertrag") + 1].indexOf("Inhaltsbeschreibung: ") === 0, true);
+  enthaelt("3.15 Vorlage: ohne Angabe Platzhalter", L.vorlageErstellen({}, L.STUFEN[1]).split("\n"), "Inhaltsbeschreibung: [optional: Inhalt und Anforderungen genauer beschreiben]");
+  pruefe("3.15 Vorlage: keine Zeile „Inhaltliche Schwerpunkte“", L.vorlageErstellen({}, L.STUFEN[1]).indexOf("Inhaltliche Schwerpunkte") === -1, true);
 
   // --- Version 3.11: protokoll.js ---
   var P = window.LueckentextProtokoll;

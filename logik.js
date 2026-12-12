@@ -185,6 +185,7 @@ function vorlageErstellen(a, stufe){
     "Fach: " + wert(a.fach, "[Fach eintragen]"),
     "Zielgruppe: " + wert(a.klasse, "[Klasse / Bildungsgang eintragen]"),
     "Thema: " + wert(a.thema, "[Thema eintragen]"),
+    "Inhaltsbeschreibung: " + wert(a.inhalt, "[optional: Inhalt und Anforderungen genauer beschreiben]"),
     "Schwierigkeitsgrad: " + wert(a.schwierigkeit, "mittel"),
     "Grundlage: [optional: Stichpunkte oder Material einfügen]",
     "",

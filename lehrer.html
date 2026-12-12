@@ -123,9 +123,14 @@ td.aktionen{white-space:nowrap;text-align:right;position:relative}
 .vorschauKopf b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vorschauKopf .btn{margin-left:auto;flex:none}
 .vorschauEbene iframe{flex:1;border:none;background:#fff;border-radius:0 0 12px 12px;width:100%}
-.reihe2{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;align-items:start;max-width:720px}
-.reihe2 input[type=number]{max-width:120px}
-@media (max-width:700px){ .vorschauEbene{padding:6px} .reihe2{grid-template-columns:1fr} }
+.reihe2{display:grid;grid-template-columns:minmax(330px,400px) 150px minmax(0,1fr);gap:14px;align-items:end;margin-bottom:6px}
+.reihe2 > div{min-width:0}
+.reihe2 label{white-space:nowrap}
+.reihe2 input[type=number]{max-width:100px}
+.fuellhinweis{margin:0 0 2px;font-size:13px;line-height:1.35;color:#5f6a70}
+textarea.inhalt{min-height:0;height:64px;font-family:inherit;font-size:15px;line-height:1.4}
+textarea.inhalt::placeholder{color:#8a9399}
+@media (max-width:700px){ .vorschauEbene{padding:6px} .reihe2{grid-template-columns:1fr} .reihe2 label{white-space:normal} }
 </style>
 </head>
 <body>
@@ -290,12 +295,13 @@ td.aktionen{white-space:nowrap;text-align:right;position:relative}
         <div><label for="nThema">Thema</label><input id="nThema" placeholder="z. B. Kaufvertrag" maxlength="200"></div>
         <div><label for="nSchwierigkeit">Schwierigkeitsgrad</label><select id="nSchwierigkeit"><option>leicht</option><option selected>mittel</option><option>schwer</option></select></div>
       </div>
+      <label for="nInhalt">Inhaltsbeschreibung</label>
+      <textarea id="nInhalt" class="inhalt" maxlength="1000" placeholder="Beschreiben Sie den Inhalt und Ihre Anforderungen genauer."></textarea>
       <div class="reihe2">
         <div><label for="nStufe">Textlänge und Lücken</label><select id="nStufe"></select></div>
         <div><label for="nFuell">Anzahl Füllwörter</label><input id="nFuell" type="number" min="4" max="16" step="1" inputmode="numeric"></div>
+        <p class="fuellhinweis">Füllwörter sind zusätzliche Fachbegriffe zum Thema, die zu keiner Lücke gehören und den Schülerinnen und Schülern die Auswahl der richtigen Wörter erschweren sollen.</p>
       </div>
-      <p class="unter" style="margin-top:6px">Füllwörter: 4 bis 16. Sie werden reihum auf die Rollen verteilt; geht es nicht auf, erhalten die ersten Rollen eines mehr (z. B. 5 Füllwörter bei 3 Personen: 2 – 2 – 1).</p>
-      <p class="unter" style="margin:6px 0 0">Empfehlung: 1 Lücke je 20–25 Wörter. 12 und 24 Lücken lassen sich glatt auf 2, 3 und 4 Schüler verteilen; 8 und 16 auf 2 und 4.</p>
       <label for="nVorlage">Vorlage (wird aus den Angaben erzeugt)</label>
       <textarea id="nVorlage" readonly></textarea>
       <div class="knoepfe"><button class="btn primaer" type="button" id="vorlageKopieren">Vorlage kopieren</button><span id="kopiertHinweis" class="unter" style="margin:0"></span></div>
@@ -372,7 +378,7 @@ td.aktionen{white-space:nowrap;text-align:right;position:relative}
 <footer id="fuss">Lehrerseite · Version <span id="version"></span> · 12.12.2026</footer>
 
 <!-- ?v=… bei jeder Änderung an logik.js erhöhen: Browser laden sonst eine alte Fassung aus dem Zwischenspeicher -->
-<script src="logik.js?v=3.14"></script>
+<script src="logik.js?v=3.15"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script src="qrcodegen-1.8.0.js"></script>
 <script>
@@ -796,7 +802,7 @@ function textKopieren(t, knopf){
     .then(function(orig){
       var kennung = L.kennungFuerKopie(orig.kennung, texte.map(function(x){ return x.kennung; }));
       return api("POST", "/api/collections/texte/records", {
-        kennung: kennung, titel: orig.titel, klasse: orig.klasse, thema: orig.thema,
+        kennung: kennung, titel: orig.titel, klasse: orig.klasse, thema: orig.thema, inhalt: orig.inhalt || "",
         // Fach: aus der eigenen Fächerliste, sonst nur der Name (Original aus einer anderen Schule, ab Version 5)
         fach_id: faecherNachId[orig.fach_id] ? orig.fach_id : "", fach: L.fachName(orig, faecherNachId),
         schwierigkeit: orig.schwierigkeit, luecken: orig.luecken, woerter: orig.woerter, importtext: orig.importtext,
@@ -935,12 +941,12 @@ function fuellAnzahl(){ return L.fuellwoerterEingabe($("nFuell").value, stufe().
 function vorlageAktualisieren(){
   $("nVorlage").value = L.vorlageErstellen({
     fach: fachGewaehlt().name, klasse: $("nKlasse").value, thema: $("nThema").value, schwierigkeit: $("nSchwierigkeit").value,
-    fuell: fuellAnzahl()
+    inhalt: $("nInhalt").value, fuell: fuellAnzahl()
   }, stufe());
 }
 $("nFuell").addEventListener("input", function(){ vorlageAktualisieren(); pruefungVerwerfen(); formularGeaendert(); });
 $("nFuell").addEventListener("change", function(){ $("nFuell").value = fuellAnzahl(); vorlageAktualisieren(); });
-["nKlasse", "nThema", "nSchwierigkeit"].forEach(function(id){ $(id).addEventListener("input", vorlageAktualisieren); });
+["nKlasse", "nThema", "nInhalt", "nSchwierigkeit"].forEach(function(id){ $(id).addEventListener("input", vorlageAktualisieren); });
 $("nStufe").addEventListener("change", function(){ $("nFuell").value = stufe().fuell; vorlageAktualisieren(); pruefungVerwerfen(); });
 
 $("vorlageKopieren").addEventListener("click", function(){
@@ -1036,6 +1042,7 @@ $("speichern").addEventListener("click", function(){
     titel: titel,
     klasse: $("nKlasse").value.trim(),
     thema: $("nThema").value.trim(),
+    inhalt: $("nInhalt").value.trim(),
     schwierigkeit: $("nSchwierigkeit").value,
     luecken: geprueft.luecken.length,
     woerter: geprueft.woerter,
@@ -1110,7 +1117,7 @@ function formularGeaendert(){
   geaendert = true;
   knoepfeAktualisieren();
 }
-["nFach", "nKlasse", "nThema", "nSchwierigkeit", "nStufe", "nImport", "nKennung", "nTitel"].forEach(function(id){
+["nFach", "nKlasse", "nThema", "nInhalt", "nSchwierigkeit", "nStufe", "nImport", "nKennung", "nTitel"].forEach(function(id){
   $(id).addEventListener("input", formularGeaendert);
   $(id).addEventListener("change", formularGeaendert);
 });
@@ -1127,6 +1134,7 @@ function formularOeffnen(d){
   fachVorauswahl(d);
   $("nKlasse").value = d ? (d.klasse || "") : "";
   $("nThema").value = d ? (d.thema || "") : "";
+  $("nInhalt").value = d ? (d.inhalt || "") : "";
   $("nSchwierigkeit").value = d && d.schwierigkeit ? d.schwierigkeit : "mittel";
   stufeWaehlen(d ? d.luecken : 12);
   // Füllwörter: beim Bearbeiten die Anzahl im gespeicherten Text, sonst der Wert der Stufe

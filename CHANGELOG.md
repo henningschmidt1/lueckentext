@@ -1,5 +1,19 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.15 – 12.12.2026
+
+Feld „Inhaltsbeschreibung“ in „Neuer Text“ (Entwurf `Prototypen/Design_2026-12-12`, Bilder 7 und 8, freigegeben 12.12.2026). Voraussetzung: Datenbank 3.15 (`pocketbase_import_3.15_inhalt.json`, Feld `texte.inhalt`).
+
+### Neu
+- „Neuer Text“ / „Bearbeiten“: freiwilliges Feld „Inhaltsbeschreibung“ (höchstens 1000 Zeichen) unter Fach, Klasse, Thema und Schwierigkeitsgrad; grauer Platzhalter „Beschreiben Sie den Inhalt und Ihre Anforderungen genauer.“ Wird gespeichert, beim Bearbeiten geladen und beim Kopieren eines freigegebenen Textes übernommen.
+- KI-Vorlage: Zeile „Inhaltsbeschreibung: …“ nach dem Thema; ohne Angabe „[optional: Inhalt und Anforderungen genauer beschreiben]“.
+- Datenbank: Feld `inhalt` in `texte` (Text, nicht Pflicht, max. 1000); Regeln unverändert.
+- `test.html` 139 Tests; Browser-Test `Tests/test_3.15_inhalt.py`, Regeltest `Tests/test_3.15_inhalt_regeln.py` (OneDrive).
+
+### Geändert
+- Hinweis zu den Füllwörtern rechts neben dem Zahlenfeld: „Füllwörter sind zusätzliche Fachbegriffe zum Thema, die zu keiner Lücke gehören und den Schülerinnen und Schülern die Auswahl der richtigen Wörter erschweren sollen.“
+- Entfernt: Hinweis zur Verteilung der Füllwörter (2 – 2 – 1) und Empfehlung zu Lücken je Wörter/Gruppengröße.
+
 ## Version 3.14 – 12.12.2026
 
 Gestaltung der Lehrerseite und Anzahl Füllwörter (Pflichtenheft, Offene Punkte Version 3, Punkte 4–7; Entwurf `Prototypen/Design_2026-12-12`, freigegeben 12.12.2026). Nur `lehrer.html`, `logik.js`, `test.html`; `index.html` und `gruppe.html` nur `logik.js?v=3.14`. Keine Änderung an der Datenbank.
