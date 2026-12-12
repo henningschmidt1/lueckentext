@@ -1,5 +1,25 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.14 – 12.12.2026
+
+Gestaltung der Lehrerseite und Anzahl Füllwörter (Pflichtenheft, Offene Punkte Version 3, Punkte 4–7; Entwurf `Prototypen/Design_2026-12-12`, freigegeben 12.12.2026). Nur `lehrer.html`, `logik.js`, `test.html`; `index.html` und `gruppe.html` nur `logik.js?v=3.14`. Keine Änderung an der Datenbank.
+
+### Neu
+- Anmeldeseite: Titel „Kooperativer Lückentext“ und kurze Erklärung; nach der Anmeldung nicht mehr sichtbar.
+- „Meine Texte“: je Text nur noch zwei Symbole (QR-Codes, Bearbeiten) und „…“ mit Menü für Vorschau, Eingaben leeren (neue Klasse) und Löschen (rot, abgesetzt). Menü schließt bei Klick daneben und mit Escape. Symbole als eigene SVG-Zeichnungen im Code (keine fremde Bibliothek), mit Beschriftung beim Darüberfahren und für Bildschirmleser. „Freigegebene Texte“: Vorschau als Symbol.
+- Vorschau als Ebene über der Lehrerseite statt in neuem Tab; Kopfzeile „Vorschau: Fach - Kennung - Titel“, Schaltfläche „Vorschau schließen“ (auch Escape) führt zurück.
+- „Neuer Text“: Zahlenfeld „Anzahl Füllwörter“ (4–16) neben „Textlänge und Lücken“, vorbelegt mit dem Wert der Stufe (beim Bearbeiten: Anzahl im gespeicherten Text). Die Zahl geht in die KI-Vorlage ein und ist Maßstab der Warnung beim Prüfen. Verteilung auf die Rollen reihum wie bisher (z. B. 2 – 2 – 1).
+- `logik.js`: `fuellwoerterEingabe`, `FUELL_MIN`/`FUELL_MAX`; `vorlageErstellen` nimmt `a.fuell`; `test.html` 135 Tests.
+- Browser-Test `Tests/test_3.14_gestaltung.py` (OneDrive): 29 Prüfungen.
+
+### Geändert
+- Schaltflächen mit feinem Rahmen, weiße Kopfzeile, ruhigere Farben.
+- Auswahl „Textlänge und Lücken“ ohne Füllwörter: „12 Lücken · ca. 250 Wörter · ½ DIN-A4-Seite“.
+- Beschreibung „Meine Texte“: „Aktivieren Sie „Schule“, um Ihre Texte für Kolleginnen und Kollegen zum Kopieren freizugeben.“
+- Freigegebene Texte laden zusätzlich die Kennung (für die Kopfzeile der Vorschau).
+- `vorschauLink` entfernt (ersetzt durch `vorschauOeffnen`).
+- Browser-Tests 3.4 und 3.9 an Symbole, Menü und Vorschau-Ebene angepasst.
+
 ## Version 3.13 – 11.12.2026
 
 Fächerliste je Schule und Filter nach Fach (Pflichtenheft, Offene Punkte Version 3, Punkt 3). Voraussetzung: Datenbank 3.12.

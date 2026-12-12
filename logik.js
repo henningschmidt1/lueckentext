@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 3.13 – 11.12.2026
+   Version 3.14 – 12.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -195,7 +195,7 @@ function vorlageErstellen(a, stufe){
     "- Jedes Lösungswort kommt nur einmal als Lücke vor und passt eindeutig nur in genau eine Lücke.",
     "- Keine Lücke darf sich durch die Grammatik verraten (Artikel, Endungen, Groß-/Kleinschreibung beachten).",
     "- Lücken möglichst gleichmäßig über den Text verteilen.",
-    "- Genau " + stufe.fuell + " Füllwörter: Fachbegriffe aus demselben Themenfeld, plausibel, aber in keiner Lücke richtig.",
+    "- Genau " + (a.fuell || stufe.fuell) + " Füllwörter: Fachbegriffe aus demselben Themenfeld, plausibel, aber in keiner Lücke richtig.",
     "- Ein Lösungswort mit 6 bis 10 Großbuchstaben, ohne Umlaute, passend zum Thema.",
     "",
     "Ausgabe ausschließlich in diesem Format, ohne weitere Erklärungen:",
@@ -205,7 +205,7 @@ function vorlageErstellen(a, stufe){
     "Text:",
     "... Fließtext, das gesuchte Wort steht in eckigen Klammern, z. B. Die [GmbH] haftet ...",
     "Füllwörter:",
-    Array.apply(null, Array(stufe.fuell)).map(function(x, i){ return "Wort" + (i + 1); }).join("; ")
+    Array.apply(null, Array(a.fuell || stufe.fuell)).map(function(x, i){ return "Wort" + (i + 1); }).join("; ")
   ].join("\n");
 }
 
@@ -422,6 +422,15 @@ function fachPasst(text, auswahl){
   return text.fach_id === auswahl;
 }
 
+/* ---------- Version 3.14: Anzahl Füllwörter frei wählbar ---------- */
+var FUELL_MIN = 4, FUELL_MAX = 16;
+// Eingabe im Zahlenfeld in eine gültige Anzahl bringen (ganze Zahl 4–16); leer oder unlesbar: ersatz
+function fuellwoerterEingabe(eingabe, ersatz){
+  var z = Math.round(Number(String(eingabe).replace(",", ".")));
+  if (String(eingabe).trim() === "" || !isFinite(z)) return ersatz;
+  return Math.min(FUELL_MAX, Math.max(FUELL_MIN, z));
+}
+
 window.LueckentextLogik = {
   ROLLEN: ROLLEN,
   norm: norm, mischen: mischen,
@@ -436,6 +445,7 @@ window.LueckentextLogik = {
   gruppeAuswerten: gruppeAuswerten, wortBenutzt: wortBenutzt,
   startpasswort: startpasswort, texteZaehlen: texteZaehlen, kennungFuerKopie: kennungFuerKopie,
   MELDUNG_WERTE: MELDUNG_WERTE, meldungenFilter: meldungenFilter, csvErstellen: csvErstellen,
-  fachNormalisieren: fachNormalisieren, fachFinden: fachFinden, fachName: fachName, fachPasst: fachPasst
+  fachNormalisieren: fachNormalisieren, fachFinden: fachFinden, fachName: fachName, fachPasst: fachPasst,
+  FUELL_MIN: FUELL_MIN, FUELL_MAX: FUELL_MAX, fuellwoerterEingabe: fuellwoerterEingabe
 };
 })();

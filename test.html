@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Testseite für logik.js und protokoll.js – Version 3.13 – 11.12.2026 -->
+<!-- Testseite für logik.js und protokoll.js – Version 3.14 – 12.12.2026 -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -19,7 +19,7 @@ li{margin:2px 0}
 <p>Prüft die reinen Funktionen aus <code>logik.js</code> mit festen Beispielen (ohne Server).</p>
 <p id="summe">Test läuft …</p>
 <ul id="liste"></ul>
-<script src="logik.js?v=3.13"></script>
+<script src="logik.js?v=3.14"></script>
 <script src="protokoll.js?v=3.11"></script>
 <script>
 (function(){
@@ -224,6 +224,19 @@ function testen(L){
   pruefe("3.13 Fachname aus Liste, sonst eingetippt", [L.fachName({ fach_id: "f2", fach: "RW" }, FN), L.fachName({ fach_id: "", fach: "Deutsch" }, FN), L.fachName({ fach_id: "weg", fach: "Alt" }, FN)], ["Rechnungswesen", "Deutsch", "Alt"]);
   pruefe("3.13 Filter Fach", [L.fachPasst({ fach_id: "f1" }, ""), L.fachPasst({ fach_id: "f1" }, "f1"), L.fachPasst({ fach_id: "f1" }, "f2"), L.fachPasst({ fach_id: "" }, "ohne"), L.fachPasst({ fach_id: "f1" }, "ohne")], [true, true, false, true, false]);
   pruefe("3.13 Texte je Fach", L.texteZaehlen([{ fach_id: "f1" }, { fach_id: "f1" }, { fach_id: "" }], "fach_id"), { f1: 2, "": 1 });
+
+  // --- Version 3.14: Anzahl Füllwörter ---
+  pruefe("3.14 Füllwörter: Eingabe übernommen", [L.fuellwoerterEingabe("5", 6), L.fuellwoerterEingabe("16", 6), L.fuellwoerterEingabe(" 9 ", 6)], [5, 16, 9]);
+  pruefe("3.14 Füllwörter: Grenzen 4 und 16", [L.fuellwoerterEingabe("2", 6), L.fuellwoerterEingabe("40", 6), L.fuellwoerterEingabe("-3", 6)], [4, 16, 4]);
+  pruefe("3.14 Füllwörter: leer oder ungültig = Vorgabe", [L.fuellwoerterEingabe("", 6), L.fuellwoerterEingabe("abc", 8)], [6, 8]);
+  pruefe("3.14 Füllwörter: Komma und Dezimalzahl gerundet", [L.fuellwoerterEingabe("6,4", 6), L.fuellwoerterEingabe("6.6", 6)], [6, 7]);
+  var v = L.vorlageErstellen({ fach: "BWL", fuell: 5 }, L.STUFEN[1]);
+  enthaelt("3.14 Vorlage: eigene Anzahl Füllwörter", v.split("\n"), "Genau 5 Füllwörter");
+  pruefe("3.14 Vorlage: Musterzeile mit 5 Wörtern", v.split("\n").pop(), "Wort1; Wort2; Wort3; Wort4; Wort5");
+  pruefe("3.14 Vorlage: ohne Angabe Wert der Stufe", L.vorlageErstellen({}, L.STUFEN[1]).indexOf("Genau 6 Füllwörter") !== -1, true);
+  var d5 = L.importLesen("Titel: T\nLösungswort: TESTEN\nText:\nA [a] B [b] C [c] D [d] E [e] F [f].\nFüllwörter:\nf1; f2; f3; f4; f5", 6);
+  function fz(n, r){ return L.woerterFuer(d5, n, r).length - L.eigeneLuecken(6, n, r); }
+  pruefe("3.14 Verteilung 5 Füllwörter auf 3 Rollen: 2 – 2 – 1", [fz(3, "A"), fz(3, "B"), fz(3, "C")], [2, 2, 1]);
 
   // --- Version 3.11: protokoll.js ---
   var P = window.LueckentextProtokoll;
