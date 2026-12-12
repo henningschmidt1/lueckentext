@@ -1,5 +1,5 @@
 /* Kooperativer Lückentext – gemeinsame Logik für index.html, lehrer.html und test.html
-   Version 3.18 – 12.12.2026
+   Version 3.19 – 12.12.2026
    Nur reine Funktionen ohne Oberfläche und ohne Serverzugriff. */
 (function(){
 "use strict";
@@ -443,10 +443,13 @@ function umgebung(host){
   return "haupt";
 }
 // Gleiche Seite mit gleichen Parametern auf der Hauptversion (GitHub: /lueckentext/gruppe.html → /gruppe.html).
-// Schülerseite immer als Ordner „/“, nie „/index.html“: PocketBase leitet …/index.html?… ohne Parameter auf / um (3.18)
+// Schülerseite immer als Ordner „/“, nie „/index.html“: PocketBase leitet …/index.html?… ohne Parameter auf / um (3.18).
+// GitHub Pages liefert Seiten auch ohne „.html“ aus (…/lehrer), PocketBase nicht (404): Name daher immer mit „.html“ (3.19).
+// Alles andere (Ordner, index, unbekannte Namen) führt auf die Schülerseite.
+var HAUPTSEITEN = ["gruppe", "lehrer"];
 function hauptLink(pfad, suche){
-  var datei = String(pfad || "").split("/").pop();
-  if (datei === "index.html") datei = "";
+  var name = String(pfad || "").split("/").pop().replace(/\.html$/i, "").toLowerCase();
+  var datei = HAUPTSEITEN.indexOf(name) !== -1 ? name + ".html" : "";
   return HAUPTADRESSE + "/" + datei + (suche || "");
 }
 

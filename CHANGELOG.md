@@ -1,5 +1,16 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.19 – 12.12.2026
+
+Korrektur zu 3.17 (Handtest 12.12.2026): Wer die Testversion ohne „.html“ aufruft (`henningschmidt1.github.io/lueckentext/lehrer` – GitHub Pages liefert die Seite auch so aus), bekam im Hinweis „Testversion“ einen Link auf `lueckentext.cloudteaching.de/lehrer`; PocketBase kennt nur `lehrer.html` und antwortet mit 404. Keine Änderung an der Datenbank.
+
+### Behoben
+- `logik.js`, `hauptLink()`: Seitenname immer mit „.html“ (`lehrer.html`, `gruppe.html`); Ordner, `index`, `index.html` und unbekannte Namen führen auf die Schülerseite `/`. Parameter bleiben erhalten.
+
+### Geändert
+- Versionsangabe aller drei Seiten 3.19 (Fußzeile, Kopfkommentar, Fehlerprotokoll; Regel Pflichtenheft 1.44: gleiche Version je Tag); `logik.js?v=3.19`.
+- `test.html` 153 Tests; Browser-Test `Tests/test_3.17_umgebung.py` 22 Prüfungen (Aufruf ohne „.html“).
+
 ## Version 3.18 – 12.12.2026
 
 Korrektur zu 3.17 (Hinweis Server-Chat, Server-Stand 1.38): Auf `lueckentext.cloudteaching.de` leitet PocketBase jede Anfrage auf `…/index.html?…` per 301 auf `/` um und verliert dabei alle Parameter. Schülerlinks, QR-Codes und Vorschau führten dort deshalb auf eine leere Schülerseite. GitHub Pages und lokale Tests waren nicht betroffen. Keine Änderung an der Datenbank.
