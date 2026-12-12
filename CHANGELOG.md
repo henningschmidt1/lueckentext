@@ -1,5 +1,13 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.21 – 12.12.2026
+
+Ergänzung „Datenschutz auf einen Blick“ (Vorschlag Server-Chat, Wortlaut Henning Schmidt). Keine Änderung an Logik oder Datenbank; `logik.js` unverändert (`?v=3.19`).
+
+### Geändert
+- Punkt 2: „Schülerinnen und Schüler benötigen kein Konto und geben keinen Namen ein. Bei der Gruppenarbeit werden die eingesetzten Wörter und eine zufällige Gerätekennung gespeichert – kein Name, keine IP-Adresse.“
+- Versionsangabe aller drei Seiten 3.21.
+
 ## Version 3.20 – 12.12.2026
 
 Wortlaut der Erklärung auf der Anmeldeseite (Lehrerbereich) nach Vorgabe Henning Schmidt; „Datenschutz auf einen Blick“ unter dem Anmeldefeld (Pflichtenheft, Offene Punkte Version 3, Punkt 8). Keine Änderung an Logik oder Datenbank; `logik.js` unverändert (`?v=3.19`).
