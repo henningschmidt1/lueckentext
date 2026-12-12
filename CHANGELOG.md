@@ -1,5 +1,17 @@
 # Changelog – Kooperativer Lückentext
 
+## Version 3.22 – 12.12.2026
+
+Lizenz (Pflichtenheft, Offene Punkte Version 3, Punkt 10; Entscheidung Henning Schmidt 12.12.2026: EUPL-1.2). Keine Änderung an Logik oder Datenbank; `logik.js` unverändert (`?v=3.19`).
+
+### Neu
+- `LICENSE`: amtlicher Text der EUPL-1.2 (englische Fassung, unverändert aus der SPDX-Lizenzliste; alle Sprachfassungen sind gleichwertig).
+- `README.md`: Urheber, Lizenz, Link auf die deutschen Fassungen, Hinweis auf die enthaltene QR-Code-Bibliothek (MIT, Lizenztext in der Datei).
+- Anmeldeseite der Lehrerseite (unter „Datenschutz auf einen Blick“): Zeile „© 2026 Henning Schmidt · Software: EUPL-1.2“ mit Link auf `LICENSE` im Repository (dort auch der Quellcode). Nicht auf den Schülerseiten und nicht nach der Anmeldung (Platz auf dem Handy; Entscheidung Henning Schmidt).
+
+### Geändert
+- Versionsangabe aller drei Seiten 3.22 (Schülerseiten sonst unverändert).
+
 ## Version 3.21 – 12.12.2026
 
 Ergänzung „Datenschutz auf einen Blick“ (Vorschlag Server-Chat, Wortlaut Henning Schmidt). Keine Änderung an Logik oder Datenbank; `logik.js` unverändert (`?v=3.19`).
