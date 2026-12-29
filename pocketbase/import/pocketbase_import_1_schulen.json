@@ -1,0 +1,92 @@
+[
+  {
+    "id": "schulen00000001",
+    "name": "schulen",
+    "type": "base",
+    "system": false,
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "text3208210256",
+        "name": "id",
+        "type": "text",
+        "system": true,
+        "primaryKey": true,
+        "required": true,
+        "hidden": false,
+        "presentable": false,
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "pattern": "^[a-z0-9]+$",
+        "min": 15,
+        "max": 15
+      },
+      {
+        "id": "fsnummer",
+        "name": "nummer",
+        "type": "number",
+        "system": false,
+        "required": false,
+        "hidden": false,
+        "presentable": true,
+        "onlyInt": true,
+        "min": null,
+        "max": null
+      },
+      {
+        "id": "fsname",
+        "name": "name",
+        "type": "text",
+        "system": false,
+        "required": true,
+        "hidden": false,
+        "presentable": true,
+        "primaryKey": false,
+        "autogeneratePattern": "",
+        "pattern": "",
+        "min": 0,
+        "max": 200
+      },
+      {
+        "id": "fsort",
+        "name": "ort",
+        "type": "text",
+        "system": false,
+        "required": true,
+        "hidden": false,
+        "presentable": false,
+        "primaryKey": false,
+        "autogeneratePattern": "",
+        "pattern": "",
+        "min": 0,
+        "max": 100
+      },
+      {
+        "id": "fscreated",
+        "name": "created",
+        "type": "autodate",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "onCreate": true,
+        "onUpdate": false
+      },
+      {
+        "id": "fsupdated",
+        "name": "updated",
+        "type": "autodate",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "onCreate": true,
+        "onUpdate": true
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_schulen_nummer` ON `schulen` (`nummer`)"
+    ]
+  }
+]

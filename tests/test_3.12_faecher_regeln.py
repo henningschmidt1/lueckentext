@@ -8,7 +8,8 @@
 # ein Testfach anlegen (Sammlung faecher, Schule = Testschule) und dessen ID beim Start eingeben.
 # 2 Anmeldungen, Laufzeit wenige Sekunden. Nur Python-Standardbibliothek.
 class Abbruch(Exception): pass
-import json, getpass, secrets, sys, urllib.request, urllib.error, urllib.parse
+import json, secrets, sys, urllib.request, urllib.error, urllib.parse
+from anmeldung import zugang
 S = "https://db.cloudteaching.de/api"
 ok, fail = [], []
 def check(name, cond, info=""):
@@ -26,8 +27,7 @@ def login(email, pw):
     return api("POST", "/collections/users/auth-with-password", {"identity": email, "password": pw})
 def q(f): return urllib.parse.quote(f)
 
-email = input("E-Mail Admin-Konto: ").strip()
-pw = getpass.getpass("Passwort (unsichtbar): ")
+email, pw = zugang()
 fremd = input("ID des Testfachs einer anderen Schule (leer = Prüfung überspringen): ").strip()
 mit_uebernehmen = input("Auch „Aus vorhandenen Texten übernehmen“ testen? Ordnet ALLE Texte Ihrer Schule ohne Fach zu (j/N): ").strip().lower() == "j"
 st, a = login(email, pw)

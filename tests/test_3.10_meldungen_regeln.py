@@ -7,7 +7,8 @@
 # Anlegen ohne Leserecht: PocketBase antwortet mit 200 oder 204 (ohne Inhalt); beides gilt als angelegt.
 # 2 Anmeldungen, Laufzeit wenige Sekunden. Nur Python-Standardbibliothek.
 class Abbruch(Exception): pass
-import json, getpass, secrets, sys, urllib.request, urllib.error, urllib.parse
+import json, secrets, sys, urllib.request, urllib.error, urllib.parse
+from anmeldung import zugang
 S = "https://db.cloudteaching.de/api/collections"
 ok, fail = [], []
 def check(name, cond, info=""):
@@ -25,8 +26,7 @@ def login(email, pw):
     return api("POST", "/users/auth-with-password", {"identity": email, "password": pw})
 def q(f): return urllib.parse.quote(f)
 
-email = input("E-Mail Admin-Konto: ").strip()
-pw = getpass.getpass("Passwort (unsichtbar): ")
+email, pw = zugang()
 st, a = login(email, pw)
 if st != 200: sys.exit("Anmeldung fehlgeschlagen (%s) – Test abgebrochen." % st)
 AT, ADMIN = a["token"], a["record"]

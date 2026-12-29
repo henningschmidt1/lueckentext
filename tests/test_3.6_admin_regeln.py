@@ -8,7 +8,8 @@
 # Wegen des Rate Limits für Anmeldungen (5 pro 60 s) wartet das Skript einmal 61 s. Laufzeit ca. 1,5 Minuten.
 # Nur Python-Standardbibliothek, kein Playwright nötig.
 class Abbruch(Exception): pass
-import json, getpass, secrets, sys, time, urllib.request, urllib.error, urllib.parse
+import json, secrets, sys, time, urllib.request, urllib.error, urllib.parse
+from anmeldung import zugang
 S = "https://db.cloudteaching.de/api/collections"
 ok, fail = [], []
 def check(name, cond, info=""):
@@ -25,8 +26,7 @@ def api(method, pfad, daten=None, token=None):
 def login(email, pw):
     return api("POST", "/users/auth-with-password", {"identity": email, "password": pw})
 
-email = input("E-Mail Admin-Konto: ").strip()
-pw = getpass.getpass("Passwort (unsichtbar): ")
+email, pw = zugang()
 st, a = login(email, pw)
 if st != 200: sys.exit("Anmeldung fehlgeschlagen (%s) – Test abgebrochen." % st)
 AT, ADMIN = a["token"], a["record"]
@@ -76,8 +76,11 @@ try:
         "importtext": "Titel: Testtext 3.6\nLösungswort: TESTEN\nText:\nEin [Test].\nFüllwörter:\nA; B; C; D", "besitzer": test_id, "schule": SCHULE}, TT)
     check("Testkonto legt Text an", st == 200, (st, r)); text_id = r and r.get("id")
     if st != 200: raise Abbruch("Testtext konnte nicht angelegt werden (%s): %s" % (st, r))
-    st, r = api("GET", "/texte/records?fields=id,besitzer&perPage=500", None, TT)
-    check("Testkonto sieht in der Liste nur eigene Texte", st == 200 and all(x["besitzer"] == test_id for x in r["items"]), r)
+    # Seit Version 3.8 sind auch Texte sichtbar, die für die Schule freigegeben sind (Erwartung angepasst 29.12.2026)
+    st, r = api("GET", "/texte/records?fields=id,besitzer,schule,freigabe_schule&perPage=500", None, TT)
+    fremd = [x for x in (r or {}).get("items", []) if x["besitzer"] != test_id]
+    check("Testkonto sieht nur eigene und für die Schule freigegebene Texte", st == 200 and text_id in [x["id"] for x in r["items"]]
+        and all(x["freigabe_schule"] is True and x["schule"] == SCHULE for x in fremd), [x for x in fremd if not x.get("freigabe_schule")] or r)
     st, r = api("GET", "/texte/records?fields=id,besitzer&perPage=500&filter=" + urllib.parse.quote("besitzer='%s'" % test_id), None, AT)
     check("Admin sieht Texte des Kollegen (Anzahl Texte)", st == 200 and [x["id"] for x in r["items"]] == [text_id], r)
     st, r = api("PATCH", "/texte/records/" + text_id, {"titel": "geändert"}, AT)

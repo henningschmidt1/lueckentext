@@ -4,7 +4,8 @@
 # Legt mit Ihrem Konto drei Testtexte an (Titel „Test315-…“) und löscht sie am Ende wieder.
 # 1 Anmeldung, Laufzeit wenige Sekunden. Nur Python-Standardbibliothek.
 class Abbruch(Exception): pass
-import json, getpass, secrets, sys, urllib.request, urllib.error, urllib.parse
+import json, secrets, sys, urllib.request, urllib.error, urllib.parse
+from anmeldung import zugang
 S = "https://db.cloudteaching.de/api"
 ok, fail = [], []
 def check(name, cond, info=""):
@@ -19,8 +20,7 @@ def api(method, pfad, daten=None, token=None):
     except urllib.error.HTTPError as e:
         body = e.read(); return e.code, (json.loads(body) if body else None)
 
-email = input("E-Mail Admin-Konto: ").strip()
-pw = getpass.getpass("Passwort (unsichtbar): ")
+email, pw = zugang()
 st, a = api("POST", "/collections/users/auth-with-password", {"identity": email, "password": pw})
 if st != 200: sys.exit("Anmeldung fehlgeschlagen (%s) – Test abgebrochen." % st)
 T, ICH = a["token"], a["record"]

@@ -1,0 +1,129 @@
+[
+  {
+    "id": "eingaben0000001",
+    "name": "eingaben",
+    "type": "base",
+    "system": false,
+    "listRule": "@request.query.gruppe != \"\" && gruppe = @request.query.gruppe",
+    "viewRule": "@request.query.gruppe != \"\" && gruppe = @request.query.gruppe",
+    "createRule": "gruppe.status = \"\" && @request.headers.x_geraet != \"\"",
+    "updateRule": null,
+    "deleteRule": "gruppe.status = \"\" && @request.headers.x_geraet != \"\"",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": true,
+        "collectionId": "gruppen00000001",
+        "help": "",
+        "hidden": false,
+        "id": "egruppe",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "gruppe",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "efeld",
+        "max": 20,
+        "min": 1,
+        "name": "feld",
+        "pattern": "^[a-z0-9-]+$",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "ewert",
+        "max": 100,
+        "min": 1,
+        "name": "wert",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "erolle",
+        "maxSelect": 1,
+        "name": "rolle",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "select",
+        "values": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": true,
+        "id": "egeraet",
+        "max": 64,
+        "min": 16,
+        "name": "geraet",
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "ecreated",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "eupdated",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_eingaben_gruppe_feld` ON `eingaben` (`gruppe`, `feld`)"
+    ]
+  }
+]

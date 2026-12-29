@@ -6,7 +6,8 @@
 # Am Ende löschen A und B ihre Texte, danach löscht der Admin beide Konten. 3 Anmeldungen, Laufzeit wenige Sekunden.
 # Nur Python-Standardbibliothek.
 class Abbruch(Exception): pass
-import json, getpass, secrets, sys, urllib.request, urllib.error, urllib.parse
+import json, secrets, sys, urllib.request, urllib.error, urllib.parse
+from anmeldung import zugang
 S = "https://db.cloudteaching.de/api/collections"
 ok, fail = [], []
 def check(name, cond, info=""):
@@ -25,8 +26,7 @@ def login(email, pw):
 def q(filter_):
     return urllib.parse.quote(filter_)
 
-email = input("E-Mail Admin-Konto: ").strip()
-pw = getpass.getpass("Passwort (unsichtbar): ")
+email, pw = zugang()
 st, a = login(email, pw)
 if st != 200: sys.exit("Anmeldung fehlgeschlagen (%s) – Test abgebrochen." % st)
 AT, ADMIN = a["token"], a["record"]

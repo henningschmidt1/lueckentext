@@ -1,0 +1,259 @@
+[
+  {
+    "id": "gruppen00000001",
+    "name": "gruppen",
+    "type": "base",
+    "system": false,
+    "listRule": "@request.query.text != \"\" && text = @request.query.text",
+    "viewRule": "",
+    "createRule": "@request.body.versuche:isset = false && @request.body.status:isset = false && @request.body.falsch:isset = false",
+    "updateRule": null,
+    "deleteRule": "@request.auth.id != \"\" && text.besitzer = @request.auth.id",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": true,
+        "collectionId": "texte0000000001",
+        "help": "",
+        "hidden": false,
+        "id": "gtext",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "text",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "gn",
+        "max": 4,
+        "min": 2,
+        "name": "n",
+        "onlyInt": true,
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "gnummer",
+        "max": 35,
+        "min": 1,
+        "name": "nummer",
+        "onlyInt": true,
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "gversuche",
+        "max": 3,
+        "min": 0,
+        "name": "versuche",
+        "onlyInt": true,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "gstatus",
+        "maxSelect": 1,
+        "name": "status",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "geloest",
+          "aufgeloest"
+        ]
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "gfalsch",
+        "maxSize": 2000,
+        "name": "falsch",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "hidden": false,
+        "id": "gcreated",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "gupdated",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_gruppen_text_n_nummer` ON `gruppen` (`text`, `n`, `nummer`)"
+    ]
+  },
+  {
+    "id": "eingaben0000001",
+    "name": "eingaben",
+    "type": "base",
+    "system": false,
+    "listRule": "@request.query.gruppe != \"\" && gruppe = @request.query.gruppe",
+    "viewRule": "@request.query.gruppe != \"\" && gruppe = @request.query.gruppe",
+    "createRule": "gruppe.status = \"\" && @request.headers.x_geraet != \"\" && @request.body.geraet = @request.headers.x_geraet",
+    "updateRule": null,
+    "deleteRule": "@request.headers.x_geraet != \"\" && geraet = @request.headers.x_geraet && gruppe.status = \"\"",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": true,
+        "collectionId": "gruppen00000001",
+        "help": "",
+        "hidden": false,
+        "id": "egruppe",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "gruppe",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "efeld",
+        "max": 20,
+        "min": 1,
+        "name": "feld",
+        "pattern": "^[a-z0-9-]+$",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "ewert",
+        "max": 100,
+        "min": 1,
+        "name": "wert",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "erolle",
+        "maxSelect": 1,
+        "name": "rolle",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "select",
+        "values": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": true,
+        "id": "egeraet",
+        "max": 64,
+        "min": 16,
+        "name": "geraet",
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "ecreated",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "eupdated",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_eingaben_gruppe_feld` ON `eingaben` (`gruppe`, `feld`)"
+    ]
+  }
+]

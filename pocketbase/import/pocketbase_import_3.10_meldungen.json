@@ -1,0 +1,283 @@
+[
+  {
+    "id": "meldungen000001",
+    "name": "meldungen",
+    "type": "base",
+    "system": false,
+    "listRule": "@request.auth.collectionName = \"users\" && @request.auth.admin = true && schule = @request.auth.schule",
+    "viewRule": "@request.auth.collectionName = \"users\" && @request.auth.admin = true && schule = @request.auth.schule",
+    "createRule": "@request.body.status:isset = false && @request.body.notiz:isset = false && @request.body.konto:isset = false && @request.body.schule:isset = false",
+    "updateRule": "@request.auth.collectionName = \"users\" && @request.auth.admin = true && schule = @request.auth.schule && @request.body.quelle:isset = false && @request.body.art:isset = false && @request.body.text:isset = false && @request.body.seite:isset = false && @request.body.version:isset = false && @request.body.aktion:isset = false && @request.body.statuscode:isset = false && @request.body.text_id:isset = false && @request.body.n:isset = false && @request.body.rolle:isset = false && @request.body.geraetetyp:isset = false && @request.body.konto:isset = false && @request.body.schule:isset = false",
+    "deleteRule": "@request.auth.collectionName = \"users\" && @request.auth.admin = true && schule = @request.auth.schule",
+    "indexes": [
+      "CREATE INDEX `idx_meldungen_schule_created` ON `meldungen` (`schule`, `created`)"
+    ],
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "mquelle",
+        "maxSelect": 1,
+        "name": "quelle",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "select",
+        "values": [
+          "feedback",
+          "automatisch"
+        ]
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "mart",
+        "maxSelect": 1,
+        "name": "art",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "select",
+        "values": [
+          "fehler_tool",
+          "fehler_text",
+          "vorschlag",
+          "sonstiges",
+          "netz",
+          "server",
+          "programm"
+        ]
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "mtext",
+        "max": 1000,
+        "min": 1,
+        "name": "text",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "mseite",
+        "maxSelect": 1,
+        "name": "seite",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "select",
+        "values": [
+          "lehrer",
+          "index",
+          "gruppe"
+        ]
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "mversion",
+        "max": 20,
+        "min": 0,
+        "name": "version",
+        "pattern": "^[0-9.]*$",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "maktion",
+        "max": 60,
+        "min": 0,
+        "name": "aktion",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "mstatuscode",
+        "max": 999,
+        "min": 0,
+        "name": "statuscode",
+        "onlyInt": true,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "mtextid",
+        "max": 15,
+        "min": 0,
+        "name": "text_id",
+        "pattern": "^[a-z0-9]*$",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "mn",
+        "max": 4,
+        "min": 0,
+        "name": "n",
+        "onlyInt": true,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "mrolle",
+        "maxSelect": 1,
+        "name": "rolle",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "solo"
+        ]
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "mgeraet",
+        "maxSelect": 1,
+        "name": "geraetetyp",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "handy",
+          "tablet",
+          "pc"
+        ]
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "_pb_users_auth_",
+        "help": "",
+        "hidden": false,
+        "id": "mkonto",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "konto",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "schulen00000001",
+        "help": "",
+        "hidden": false,
+        "id": "mschule",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "schule",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "mstatus",
+        "maxSelect": 1,
+        "name": "status",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "neu",
+          "in_arbeit",
+          "erledigt"
+        ]
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "mnotiz",
+        "max": 2000,
+        "min": 0,
+        "name": "notiz",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "mcreated",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "mupdated",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ]
+  }
+]
